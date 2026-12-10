@@ -1,0 +1,542 @@
+% Informe del proyecto de Electrodinámica II.
+% Secciones 1 y 2: transcritas del PDF del equipo. Secciones 3 y 4: nuevas.
+% Compilar con XeLaTeX o LuaLaTeX (por ejemplo, tectonic EDII_Project_Report.tex).
+% Figuras y tablas: python informe/scripts/generar_resultados.py, generar_figuras.py y generar_tablas.py
+\documentclass[10pt,a4paper]{article}
+\usepackage[spanish,es-noquoting,es-tabla,es-noitemize]{babel}
+\usepackage[xcharter]{newtxmath}
+\usepackage{XCharter}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,bm,icomma}
+\usepackage{graphicx,booktabs,array,multirow}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage[section,above]{placeins}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figuras/}}
+\setlist{itemsep=1pt,topsep=3pt}
+% Cuerpo de tabla generado por scripts/generar_tablas.py. Se lee con la primitiva
+% \@@input porque el \input de LaTeX, dentro de tabular, rompe el \bottomrule siguiente.
+\makeatletter
+\newcommand{\tabla}[1]{\@@input tablas/#1.tex }
+\setlength{\@fptop}{0pt}                       % páginas de flotantes: apiladas arriba
+\setlength{\@fpsep}{14pt plus 2pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\newcommand{\pcraw}{{\char37}}   % "%" sin el espacio fino que añade babel (para "(%)")
+\newcommand{\codeus}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{{\ttfamily\let\_\codeus #1}}   % permite cortar tras "_"
+\setlength{\emergencystretch}{2em}
+\newcommand{\Uu}{\overline{\mathbf{U}}}
+\newcommand{\GA}{\overline{\mathbf{G}}_A}
+\newcommand{\gA}{\overline{\mathbf{g}}_A}
+\newcommand{\inn}{\mathrm{in}}
+\newcommand{\rms}{\mathrm{RMS}}
+\renewcommand{\arraystretch}{1.12}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Análisis numérico de antenas de tira equivalente mediante el Método de los\\[2pt]
+Momentos en régimen electrodinámico\par}
+\vspace{0.7em}
+\makebox[\textwidth][c]{\small Ángel David Almonacid Díaz\textsuperscript{1}, Tomás Aparicio\textsuperscript{2}, Sergio Andrés Cifuentes Vásquez\textsuperscript{3}, Daniel Alejandro Garzón Mateus\textsuperscript{4}}\\
+{\small\& Danny Julian Perilla Mikan\textsuperscript{5}}\\[1pt]
+{\scriptsize\itshape \textsuperscript{1}aalmonacidd@unal.edu.co\ \textsuperscript{2}taparicio@unal.edu.co\ \textsuperscript{3}scifuentesv@unal.edu.co\ \textsuperscript{4}dgarzonma@unal.edu.co\ \textsuperscript{5}djperillam@unal.edu.co}\\[0.9em]
+{\small\itshape Universidad Nacional de Colombia — Facultad de Ciencias — Departamento de Física\\
+Trabajo de simulación numérica\\
+Electrodinámica II}\\[0.9em]
+{\small 10 de diciembre de 2026}
+\end{center}
+
+\noindent\rule{\textwidth}{0.4pt}\\[2pt]
+\textbf{Resumen}:\\
+\hspace*{1.2em}\textbf{\textit{Palabras clave:}}\\[-4pt]
+\noindent\rule{\textwidth}{0.4pt}
+
+\section{Marco teórico}
+El análisis electromagnético de estructuras radiantes y dispersoras en régimen armónico (\textit{full-wave}) requiere resolver las ecuaciones de Maxwell sujetas a condiciones de frontera sobre superficies conductoras. El Método de los Momentos (MoM), formalizado por Roger F. Harrington~\cite{harrington,mosig2}, transforma ecuaciones integrales (IE) continuas en sistemas algebraicos matriciales resolubles numéricamente. En este proyecto se adopta la formulación de \textbf{Ecuación Integral de Potenciales Mixtos (MPIE)} aplicada a conductores planos bidimensionales inmersos en el espacio libre, extendida al análisis de arreglos de tiras metálicas, métricas de radiación y pérdidas resistivas.
+
+\subsection{Condición de frontera de impedancia y formulación MPIE}
+Considérese un cuerpo metálico iluminado por un campo eléctrico armónico de excitación $\mathbf{E}_{\mathrm{exc}}$ con dependencia temporal $e^{j\omega t}$. Este campo induce una densidad superficial de corriente $\mathbf{J}_s$ sobre el conductor, la cual radia un campo dispersado $\mathbf{E}_{\mathrm{scatt}}$. Cuando la profundidad de penetración (\textit{skin depth}) es despreciable frente a las dimensiones del objeto ---o cuando se modelan láminas conductoras de espesor nulo---, el problema exterior se formula mediante la condición de frontera de impedancia de Leontovich (IBC) para las componentes tangenciales de los campos:
+\begin{equation}
+\left(\mathbf{E}_{\mathrm{exc}}+\mathbf{E}_{\mathrm{scatt}}\right)_{\mathrm{tan}} = Z_s\mathbf{J}_s
+\label{eq:ibc}
+\end{equation}
+donde $Z_s$ es la impedancia superficial compleja que modela las pérdidas óhmicas del conductor, reduciéndose a $Z_s=0$ en el caso límite de un conductor eléctrico perfecto (PEC).
+
+Expresando el campo dispersado en términos del potencial vector magnético $\mathbf{A}$ y el potencial escalar eléctrico $V$, y relacionando la densidad superficial de carga $\rho_s$ con la corriente mediante la ecuación de continuidad $\rho_s=-\nabla\cdot\mathbf{J}_s/(j\omega)$, se obtiene la MPIE para la densidad de corriente desconocida:
+\begin{equation}
+\mathbf{E}_{\mathrm{exc}} = Z_s\mathbf{J}_s + j\omega\,\GA\otimes\mathbf{J}_s + \nabla\left(G_V\otimes\rho_s\right)
+\label{eq:mpie}
+\end{equation}
+donde el operador $\otimes$ denota la convolución superficial sobre el dominio conductor $S$. En el espacio libre, las funciones de Green diádica ($\GA$) y escalar ($G_V$) están dadas por:
+\begin{equation}
+\GA=\frac{\mu_0}{4\pi}G\,\Uu,\qquad G_V=\frac{1}{4\pi\varepsilon_0}G,\qquad G(\mathbf{r}|\mathbf{r}')=\frac{e^{-jk_0|\mathbf{r}-\mathbf{r}'|}}{|\mathbf{r}-\mathbf{r}'|}
+\label{eq:green}
+\end{equation}
+siendo $\Uu$ la díada unitaria y $k_0=\omega\sqrt{\mu_0\varepsilon_0}=2\pi/\lambda$ el número de onda en el vacío. En la MPIE los operadores diferenciales no actúan directamente sobre las funciones de Green, lo que reduce el orden de las singularidades en los integrandos.
+
+\subsection{Discretización por MoM, funciones \textit{rooftop} y esquema de Galerkin}
+Para resolver numéricamente la ecuación~\eqref{eq:mpie}, la superficie conductora se discretiza mediante celdas rectangulares de dimensiones $d\times t$ y la corriente superficial se expande en una base de $N$ funciones vectoriales $\mathbf{f}_j$:
+\begin{equation}
+\mathbf{J}_s(\mathbf{r})=\sum_{j=1}^{N}\alpha_j\mathbf{f}_j(\mathbf{r})
+\label{eq:expansion}
+\end{equation}
+Siguiendo el formalismo de Glisson y Wilton~\cite{glisson}, se emplean funciones base tipo \textit{rooftop} definidas sobre pares de celdas adyacentes ($S_-$ y $S_+$) a lo largo de la dirección de flujo $\hat{\mathbf{u}}\in\{\hat{\mathbf{x}},\hat{\mathbf{y}}\}$:
+\begin{equation}
+\mathbf{f}(\mathbf{r})=\frac{1}{t}\left(1-\frac{|u|}{d}\right)\hat{\mathbf{u}}\simeq\frac{1}{t}\,\Pi(S_{1/2})\,\hat{\mathbf{u}}
+\label{eq:rooftop}
+\end{equation}
+donde $\Pi(S_{1/2})$ es un pulso unitario sobre las mitades internas adyacentes ($-d/2<u<+d/2$) y el factor $1/t$ asocia una corriente unitaria total a cada función base. Su divergencia corresponde a un doblete de densidades de carga opuestas sobre $S_-$ y $S_+$:
+\begin{equation}
+\nabla\cdot\mathbf{f}(\mathbf{r})=\frac{1}{td}\left[\Pi(S_-)-\Pi(S_+)\right]
+\label{eq:divf}
+\end{equation}
+
+Proyectando la MPIE sobre funciones de prueba $\mathbf{w}_i$ mediante el producto interno $\langle\mathbf{w}_i,\cdot\rangle=\int_{S_{w_i}}\mathbf{w}_i\cdot(\cdot)\,ds$ y empleando funciones de Green normalizadas adimensionales $g=e^{-jk_0R}/(k_0R)$ con $R=|\mathbf{r}-\mathbf{r}'|$, se llega al sistema lineal matricial:
+\begin{equation}
+[c_{ij}]\,[\alpha_j]=[e_i]
+\label{eq:sistema}
+\end{equation}
+con elementos de matriz y excitación dados por:
+\begin{align}
+c_{ij}&=4\pi j\frac{Z_s}{\eta_0}\langle\mathbf{w}_i,\mathbf{f}_j\rangle-k_0^2\langle\mathbf{w}_i,\gA\otimes\mathbf{f}_j\rangle+\langle\nabla\cdot\mathbf{w}_i,g_V\otimes\nabla\cdot\mathbf{f}_j\rangle \label{eq:cij}\\
+e_i&=\frac{4\pi j}{\eta_0}\langle\mathbf{w}_i,\mathbf{E}_{\mathrm{exc}}\rangle \label{eq:ei}
+\end{align}
+donde $\eta_0=\sqrt{\mu_0/\varepsilon_0}\approx120\pi~\Omega$. En el esquema de \textbf{Galerkin} ($\mathbf{w}_i=\mathbf{f}_i$), las interacciones se expresan mediante funciones de Green discretas promediadas $\Psi(S_i,S_j)=\frac{1}{S_iS_j}\int_{S_i}ds\int_{S_j}ds'\,g(\mathbf{r}|\mathbf{r}')$, mientras que en el \textbf{ajuste puntual} (\textit{Point-Matching}, PM) se utilizan promedios discretos $\Gamma(\mathbf{r}_i,S_j)$ en los centros de celda.
+
+\subsection{Evaluación híbrida de integrales dinámicas y extracción de singularidades}
+Para evitar cuadraturas numéricas multidimensionales costosas, la función de Green dinámica se descompone en su parte estática ($\omega=0$) y una corrección dinámica:
+\begin{equation}
+\Psi_{\mathrm{dyn}}(S_i,S_j)=\Psi_{\mathrm{stat}}(S_i,S_j)+\Delta\Psi(S_i,S_j)
+\label{eq:descomp}
+\end{equation}
+La contribución estática $\Psi_{\mathrm{stat}}$ (o $\Gamma_{\mathrm{stat}}$ en PM) contiene la singularidad de $1/R$ y se evalúa analíticamente mediante las primitivas dobles sobre rectángulos. Para celdas cercanas ($R_{ij}\le\tau\,\Delta_{\mathrm{celda}}$, con umbral $\tau=3,5$), la corrección dinámica se aproxima como:
+\begin{equation}
+\Psi_{\mathrm{dyn}}(S_i,S_j)\simeq\Psi_{\mathrm{stat}}(S_i,S_j)+\frac{e^{-jk_0R_{ij}}-1}{k_0R_{ij}}\quad(i\neq j),\qquad\Psi_{\mathrm{dyn}}(S_i,S_i)\simeq\Psi_{\mathrm{stat}}(S_i,S_i)-j
+\label{eq:cerca}
+\end{equation}
+mientras que para celdas lejanas ($R_{ij}>\tau\,\Delta_{\mathrm{celda}}$) se adopta la aproximación de campo lejano:
+\begin{equation}
+\Psi_{\mathrm{dyn}}(S_i,S_j)\simeq\frac{e^{-jk_0R_{ij}}}{k_0R_{ij}}
+\label{eq:lejos}
+\end{equation}
+
+\subsection{Arreglos de tiras, campo lejano, directividad y relación frente/espalda}
+Las antenas de hilo delgado de radio $a$ y longitud $l$ se modelan como tiras metálicas estrechas en el plano $z=0$ de ancho equivalente $w=4a$ (o $l/w=74,2/2$ en el caso canónico de Harrington). Un arreglo tipo \textbf{Yagi-Uda} se construye como un conjunto de tiras paralelas orientadas a lo largo de $\hat{\mathbf{x}}$ y desplazadas en $\hat{\mathbf{y}}$: un elemento \textbf{reflector} (ligeramente más largo que $\lambda/2$, situado detrás del alimentado), un \textbf{elemento activo} excitado por un generador concentrado de voltaje $V$ en su celda central $i=I$ ($e_I=\frac{4\pi j}{\eta_0}V$), y uno o más \textbf{directores} (más cortos que $\lambda/2$, situados hacia $+\hat{\mathbf{y}}$ para enfocar la radiación en esa dirección). Las corrientes en reflector y directores surgen por acoplamiento electromagnético mutuo.
+
+La impedancia de entrada en el punto de alimentación se obtiene como:
+\begin{equation}
+Z_{\inn}=\frac{V}{\alpha_I},\qquad Y_{\inn}=\frac{1}{Z_{\inn}}
+\label{eq:zin}
+\end{equation}
+Modelando cada \textit{rooftop} $i$ (centrado en $\mathbf{r}_i$ y con paso longitudinal $d_i$) como un dipolo elemental de momento $d_i\alpha_i$, el factor escalado de campo lejano $|r\mathbf{E}|$ en la dirección unitaria $\hat{\mathbf{r}}=(\sin\theta\cos\phi\,\hat{\mathbf{x}}+\sin\theta\sin\phi\,\hat{\mathbf{y}}+\cos\theta\,\hat{\mathbf{z}})$ viene dado por:
+\begin{equation}
+|r\mathbf{E}(\theta,\phi)|=\frac{\eta_0k_0}{4\pi}\left|\sum_{i=1}^{N}\alpha_id_i\,e^{jk_0(\hat{\mathbf{r}}\cdot\mathbf{r}_i)}\right|\sqrt{1-(\hat{\mathbf{r}}\cdot\hat{\mathbf{x}})^2}
+\label{eq:campolejano}
+\end{equation}
+A partir de la intensidad de radiación $U(\theta,\phi)=|r\mathbf{E}(\theta,\phi)|^2/(2\eta_0)$ y la potencia radiada total $P_{\mathrm{rad}}=\int_0^{2\pi}\!\!\int_0^{\pi}U(\theta,\phi)\sin\theta\,d\theta\,d\phi$, la directividad en decibeles isótropos (dBi) y la relación frente/espalda ($F/B$) en el plano $xy$ ($\theta=\pi/2$) se definen como:
+\begin{equation}
+D(\theta,\phi)_{\mathrm{dBi}}=10\log_{10}\left(\frac{4\pi\,U(\theta,\phi)}{P_{\mathrm{rad}}}\right),\qquad
+\mathrm{F/B}_{\mathrm{dB}}=D(\pi/2,\phi_{\mathrm{frente}})_{\mathrm{dBi}}-D(\pi/2,\phi_{\mathrm{espalda}})_{\mathrm{dBi}}
+\label{eq:directividad}
+\end{equation}
+
+\section{Metodología}
+La simulación numérica se implementó en Python dentro de Google Colab (\code{NumPy} y \code{Matplotlib}), estructurando el flujo de trabajo en cuatro etapas: formulación del \textit{solver} MPIE-MoM, validación frente a resultados clásicos y a NEC-2, simulación y estudio paramétrico de una antena Yagi-Uda, y extensión con pérdidas superficiales.
+
+\subsection{Implementación del \textit{solver} MPIE-MoM}
+Se programó la evaluación analítica de la integral doble de $1/R$ sobre dominios rectangulares a partir de las primitivas de la Parte~1 del tutorial de Mosig (funciones \code{primitivas}, \code{discr\_gf} y \code{av\_discr\_gf}, así como las variantes \code{rect\_int\_inv\_r} y \code{psi\_stat} con cuadratura de Gauss-Legendre para Galerkin o evaluación puntual en PM). La función dinámica (\code{dyn\_mom} / \code{psi\_dyn}) implementa las ecuaciones~\eqref{eq:cerca} y~\eqref{eq:lejos} utilizando un umbral adimensional $\tau=3,5$ (\code{tresh = 3.5}) respecto al tamaño máximo de celda.
+
+El ensamblaje matricial se encapsuló en las clases \code{MoM} y \code{StripArray} (trabajando en unidades físicas o normalizadas respecto a $\lambda=1$, $k_0=2\pi$):
+\begin{itemize}
+\item \textbf{Mallas y funciones base:} Se definieron constructores para tiras unidimensionales equivalentes (\code{tira} y \code{StripArray}) y placas bidimensionales (\code{placa}), generando funciones base \textit{rooftop} en $x$ y $y$ con desplazamientos $\pm d/2$ a lo largo del eje de corriente.
+\item \textbf{Llenado del sistema y excitaciones:} La matriz $[c_{ij}]$ se construye evaluando los términos vectoriales y escalares de las ecuaciones~\eqref{eq:cij} y~\eqref{eq:ei} (incluyendo los cuatro bloques cartesianos $xx$, $yy$, $xy$ y $yx$ en el caso 2D), y se resuelve mediante \code{np.linalg.solve}. Se implementaron tanto la excitación por onda plana (\code{onda\_plana}, parametrizada por $\theta$, $\phi$, $\alpha$ y $E_0$) como la excitación por generador concentrado tipo \textit{delta-gap} en una celda activa (\code{generador} / \code{solve\_gap}).
+\end{itemize}
+
+\subsection{Verificación y validación numérica}
+Antes de abordar el diseño de antenas de arreglo, el \textit{solver} se verificó mediante pruebas de convergencia y comparaciones con el artículo de referencia y con NEC-2 (\code{PyNEC}):
+\begin{enumerate}
+\item \textbf{Error de aproximación dinámica y convergencia:} Se cuantificó el error relativo complejo de las aproximaciones~\eqref{eq:cerca} y~\eqref{eq:lejos} frente a cuadratura numérica de alta resolución para celdas de tamaño $\lambda/10$ y $\lambda/20$, y se evaluó la convergencia de la corriente RMS al variar el número de celdas $N$ bajo excitación por onda plana y por generador concentrado.
+\item \textbf{Casos canónicos de Mosig y Harrington:} Se reprodujeron la admitancia de entrada $Y_{\inn}$ en función de $l/\lambda$ ($l/w=74,2/2$, $N=40$) para un dipolo de tira alimentado al centro, la sección recta de retrodispersión normalizada $\sigma/\lambda^2$ bajo incidencia normal, las distribuciones de corriente según el ángulo de incidencia ($\theta=0^\circ,30^\circ,60^\circ$) y las corrientes superficiales $(J_x,J_y)$ en placas cuadradas de $\lambda/2\times\lambda/2$ y $\lambda\times\lambda$.
+\item \textbf{Comparación independiente con NEC-2:} Se contrastaron los resultados del modelo de tiras en MoM frente a simulaciones de hilos en NEC-2 (\code{PyNEC}) para verificar la impedancia de entrada y los diagramas de radiación.
+\end{enumerate}
+
+\subsection{Simulación de la antena Yagi-Uda, estudios paramétricos y pérdidas}
+Para el análisis de antenas directivas se modeló un arreglo Yagi-Uda de tres elementos en el plano $z=0$ (reflector de longitud $0,50\lambda$ en $y=-0,25\lambda$, elemento activo alimentado de $0,47\lambda$ en $y=0$ y director de $0,43\lambda$ en $y=+0,20\lambda$, con ancho de tira $w=0,01\lambda$ y discretización fina del orden de $\lambda/80$). A partir de la solución de corrientes se extrajeron $Z_{\inn}$, la distribución de amplitud y fase en cada elemento, los diagramas de directividad en los planos $E$ ($xy$) y $H$ ($yz$), y la relación frente/espalda (F/B).
+
+Finalmente, el flujo metodológico contempla estudios paramétricos sobre la geometría del arreglo (longitud y posición del reflector, frecuencia de operación y número de elementos) y la incorporación de pérdidas resistivas mediante la condición de frontera de Leontovich ($Z_s\neq0$) sumando el término resistivo correspondiente en la diagonal de la matriz del sistema.
+
+% =====================================================================
+\section{Resultados de la simulación numérica}\label{sec:resultados}
+Los resultados de esta sección provienen de ejecutar sin modificaciones el script \code{replica\_mosing\_mom.py} (exportación del cuaderno de Colab). Las pruebas siguen las figuras de la Parte~2 del tutorial de Mosig~\cite{mosig2}, las integrales de la Parte~1~\cite{mosig1} y las secciones S1--S5 de su material suplementario~\cite{mosigsup}; NEC-2~\cite{nec} se ejecuta con PyNEC~2.4.1~\cite{pynec} (Python~3.11, NumPy~2.4 y Matplotlib~3.11). Salvo indicación contraria se usa $\lambda=1$~m ($k_0=2\pi$ en unidades normalizadas), $V=1$~V en el generador, $E_0=1$~V/m en la onda plana, el esquema de Galerkin y $\tau=3,5$. Los resultados señalados como \emph{complementarios} llaman a las mismas funciones del script (\code{av\_discr\_gf}, \code{delta\_psi}, \code{StripArray}, \code{make}, \code{yagi}, \code{mom}, \code{barrido} y \code{nec\_run}) con otros parámetros, sin modificar el \textit{solver}; los scripts que los generan, junto con los datos, están en la carpeta \code{informe/} del repositorio.
+
+\subsection{Verificación del \textit{solver} frente a Mosig}\label{sec:verificacion}
+Las integrales estáticas de la Parte~1~\cite{mosig1} se reproducen con los cuatro decimales publicados: $\Psi_{\mathrm{stat}}=2,9732$ (Galerkin) y $\Gamma_{\mathrm{stat}}=3,5255$ (PM) para la celda cuadrada unitaria consigo misma. La Tabla~\ref{tab:s1} compara el error relativo de las aproximaciones~\eqref{eq:cerca} y~\eqref{eq:lejos} con el de S1 para celdas cuadradas de $\lambda/10$ y $\lambda/20$, y las diferencias no superan 0,02 puntos porcentuales. El texto de S1 habla de errores «en las amplitudes», pero los valores publicados solo se obtienen con el error complejo $|\Psi_{\mathrm{aprox}}-\Psi|/|\Psi|$, donde $\Psi$ es $\Psi_{\mathrm{stat}}$ más la cuadratura de $\Delta\Psi$ con 60 puntos de Gauss-Legendre por dirección. Las columnas complementarias de $\lambda/40$ y $\lambda/80$ muestran que el error de~\eqref{eq:cerca} baja a 0,10--0,22~\% y a 0,024--0,054~\%, y que para celdas lejanas ambas aproximaciones tienden a $(k_0a)^2/12$. El error de~\eqref{eq:lejos} entre celdas vecinas no disminuye con el tamaño de celda: vale 10,06~\% para el par $(1,0)$ con $\lambda/80$.
+
+\begin{table}[tbp]
+\centering\small\setlength{\tabcolsep}{4.2pt}
+\caption{Error relativo complejo (\pcraw) de las aproximaciones cercana~\eqref{eq:cerca} y lejana~\eqref{eq:lejos} para dos celdas cuadradas de lado $a$ separadas $(i,j)$ celdas. Entre paréntesis, el valor de S1~\cite{mosigsup}. Las columnas $\lambda/40$ y $\lambda/80$ son complementarias. La última fila es la estimación $(k_0a)^2/12$ del error para celdas lejanas.}
+\label{tab:s1}
+\begin{tabular}{c cc cc cc cc}
+\toprule
+& \multicolumn{2}{c}{$a=\lambda/10$} & \multicolumn{2}{c}{$a=\lambda/20$} & \multicolumn{2}{c}{$a=\lambda/40$} & \multicolumn{2}{c}{$a=\lambda/80$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$(i,j)$ & Ec.~\eqref{eq:cerca} & Ec.~\eqref{eq:lejos} & Ec.~\eqref{eq:cerca} & Ec.~\eqref{eq:lejos} & Ec.~\eqref{eq:cerca} & Ec.~\eqref{eq:lejos} & Ec.~\eqref{eq:cerca} & Ec.~\eqref{eq:lejos}\\
+\midrule
+\tabla{tab_s1}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Contraste cuantitativo de la réplica con los valores publicados en~\cite{mosig1,mosig2,mosigsup}. Los máximos de S5 publicados son los de las figuras del suplementario; su cociente coincide con los factores 8,5 y 4,3 citados en el texto de S5.}
+\label{tab:validacion}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.7cm} >{\raggedright\arraybackslash}p{4.9cm} >{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+Magnitud & Este trabajo & Publicado\\
+\midrule
+$\Psi_{\mathrm{stat}}(S,S)$, celda unitaria, Galerkin & $2,9732$ & $2,9732$ (Parte~1, ec.~16)\\
+$\Gamma_{\mathrm{stat}}(S)$, celda unitaria, PM & $3,5255$ & $3,5255$ (Parte~1, ec.~18b)\\
+Fig.~3: error RMS de $\mathrm{Re}\,Y_{\inn}$ / $\mathrm{Im}\,Y_{\inn}$ & $0,0024$ / $0,0025$~mS & frente a la curva Galerkin de~\cite{mosig2}\\
+Fig.~7: valor RMS de $|J_x|/H_0$ / $|J_y|/H_0$ & $2,513$ / $0,144$ & $\approx2,5$ / $\approx0,15$\\
+Fig.~7: máximo de $|J_x|/H_0$ / $|J_y|/H_0$ & $7,75$ / $0,53$ & $7$--$8$ / $0,5$--$0,6$\\
+S4: máximo de $|I|$ (mA), $L/\lambda=0,25;\,0,5;\,1;\,1,5;\,2$ & $0,311;\,3,525;\,1,334;\,2,942;\,1,559$ & $0,31;\,3,50;\,1,33;\,2,94;\,1,55$\\
+S4: resonancias, $L/\lambda$ ($I_{\rms}$ en mA) & $0,465$ ($3,27$) y $1,445$ ($2,36$) & $\approx0,47$ ($3,3$) y $\approx1,45$ ($2,4$)\\
+S5, placa $\lambda/2$: máximo de $|\mathrm{Re}\,\mathbf{J}|$ / $|\mathrm{Im}\,\mathbf{J}|$ & $12,33$ / $1,98$ & $12,43$ / $1,46$\\
+S5, placa $\lambda$: máximo de $|\mathrm{Re}\,\mathbf{J}|$ / $|\mathrm{Im}\,\mathbf{J}|$ & $5,03$ / $5,78$ & $5,07$ / $1,17$\\
+S5: cociente RMS $J_x/J_y$ ($\lambda/2$; $\lambda$) & $8,8$; $17,4$ (solo Im: $1,7$; $8,9$) & $\approx10$; $\approx9$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La Figura~\ref{fig:dipolo}a reproduce la Fig.~3 de~\cite{mosig2}. La admitancia de entrada del dipolo de tira alimentado al centro ($l/w=37,1$, $N=40$) coincide con la curva Galerkin del artículo, extraída de los objetos vectoriales del PDF, con un error RMS de 0,0024~mS en la conductancia y de 0,0025~mS en la susceptancia. La conductancia alcanza 14,26~mS en $l=0,46\lambda$, frente a 13,6~mS en $0,463\lambda$ de los puntos de Harrington, y la segunda resonancia aparece cerca de $1,45\lambda$. La retrodispersión (Figura~\ref{fig:dipolo}b, réplica de la Fig.~4 de~\cite{mosig2}) tiene máximos $\sigma/\lambda^2=0,841$ en $l=0,47\lambda$ y $1,362$ en $1,49\lambda$ con Galerkin, y $0,847$ y $1,283$ con PM. La Tabla~\ref{tab:validacion} resume el contraste numérico con los valores publicados.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_dipolo}
+\caption{Dipolo de tira con $l/w=37,1$ y $N=40$, réplica de las Figs.~3 y~4 de~\cite{mosig2}. (a) Admitancia de entrada frente a $l/\lambda$ (azul: parte real; rojo: parte imaginaria), comparada con los puntos de Harrington~\cite{harrington} y con la curva Galerkin de Mosig. (b) Sección recta de retrodispersión normalizada bajo incidencia normal.}
+\label{fig:dipolo}
+\end{figure}
+
+La Figura~\ref{fig:ondaplana}a reproduce la Fig.~5 de~\cite{mosig2} (tira de $2\lambda$, PM, $N=80$) solo si se elimina el factor $\cos\theta$ de la ec.~(23) de~\cite{mosig2}, es decir, si el campo tangencial vale 1~V/m para todo ángulo, y con $\phi=180^\circ$. Con el factor, la corriente para $\theta=60^\circ$ se reduce a la mitad (Figura~\ref{fig:ondaplana}b). El patrón de onda viajera con cuatro lóbulos solo aparece a incidencia oblicua. En S4 (Figuras~\ref{fig:ondaplana}c y~d), los máximos publicados se obtienen con $\lambda=1$~m fija, PM y $N=74$; con la tira de 30~cm que describe el texto de S4, los máximos son 0,374; 2,115; 0,400; 0,588 y 0,234~mA. Las resonancias de $I_{\rms}$ en $0,465\lambda$ y $1,445\lambda$ coinciden con las de S4, y la parte imaginaria de la corriente pasa por un mínimo de 0,145~mA en $0,470\lambda$.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_onda_plana}
+\caption{Tira bajo onda plana (PM). (a) Corriente en una tira de $2\lambda$ ($N=80$, $\phi=180^\circ$) sin el factor $\cos\theta$, que reproduce la Fig.~5 de~\cite{mosig2}. (b) Misma tira con la ec.~(23) de~\cite{mosig2} tal como está escrita. (c) Amplitud de la corriente para cinco longitudes eléctricas con incidencia normal ($N=74$, $\lambda=1$~m), como en S4. (d) Valores RMS de la corriente total y de sus partes real e imaginaria frente a $L/\lambda$ ($N=40$).}
+\label{fig:ondaplana}
+\end{figure}
+
+Para la placa $\lambda\times\lambda$ bajo incidencia normal con $\mathbf{E}$ según $x$ (Figura~\ref{fig:placa}), los valores RMS y máximos de $J_x$ y $J_y$ coinciden con los que cita~\cite{mosig2} (Tabla~\ref{tab:validacion}). En la Fig.~6 de~\cite{mosig2} la leyenda está intercambiada: la curva con picos en los bordes es el corte a lo largo de $y$ (azul en la Figura~\ref{fig:placa}a). La Figura~\ref{fig:s5} reproduce los diagramas de flechas de S5. Los máximos de $\mathrm{Re}\,\mathbf{J}$ coinciden con los publicados (12,33 frente a 12,43 y 5,03 frente a 5,07), pero los de $\mathrm{Im}\,\mathbf{J}$ no (1,98 frente a 1,46 y 5,78 frente a 1,17).
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_placa}
+\caption{Placa $\lambda\times\lambda$ bajo incidencia normal con $\mathbf{E}$ según $x$ (Galerkin). (a) $|J_x|/H_0$ en los cortes centrales con malla $10\times10$ (Fig.~6 de~\cite{mosig2}, con la leyenda corregida). (b) y (c) $|J_x|/H_0$ y $|J_y|/H_0$ con malla $20\times20$ (Fig.~7 de~\cite{mosig2}).}
+\label{fig:placa}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_s5}
+\caption{Partes real e imaginaria de $\mathbf{J}_s/H_0$ en placas de $\lambda/2\times\lambda/2$ y $\lambda\times\lambda$ (malla $20\times20$, Galerkin), con la longitud de las flechas en escala logarítmica como en S5~\cite{mosigsup}. Sobre cada panel se indica el máximo de la magnitud.}
+\label{fig:s5}
+\end{figure}
+
+La Figura~\ref{fig:s3} reproduce las pruebas de convergencia de S3 para la tira de $2\lambda$ con $l/w=37,1$. La Tabla~\ref{tab:s3} (complementaria) cuantifica el error de $I_{\rms}=\big(\sum_j|\alpha_j|^2/N_b\big)^{1/2}$, con $N_b=N-1$ rooftops, respecto de la solución con $N=160$. Con 20 celdas por $\lambda$ ($N=40$), el error es $\le0,94~\%$ con Galerkin y $\le2,00~\%$ con PM bajo onda plana, y queda entre 1,3 y 3,5~\% con el generador concentrado; las diferencias entre PM y Galerkin llegan a 7,6~\%. Las corrientes con $N=40$ y $N=80$ (Figura~\ref{fig:s3}c) solo difieren cerca de los generadores.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_s3}
+\caption{Convergencia en la tira de $2\lambda$, réplica de S3~\cite{mosigsup}. (a) $I_{\rms}$ frente a $N$ con onda plana a $\theta=0^\circ$, $30^\circ$ y $60^\circ$; (b) con el generador en cuatro posiciones (continua: Galerkin; discontinua: PM); (c) $|I|$ con el generador en las mismas posiciones para $N=40$ y $N=80$ (Galerkin).}
+\label{fig:s3}
+\end{figure}
+
+\begin{table}[tbp]
+\centering\small
+\caption{Error relativo (\pcraw) de $I_{\rms}$ en la tira de $2\lambda$ respecto de la solución con $N=160$, y diferencia entre PM y Galerkin con $N=40$ (complementario). $N_c=20$ con onda plana y $N_c=24$ con generador, porque la posición del generador exige $N$ múltiplo de 8.}
+\label{tab:s3}
+\begin{tabular}{l cc cc c}
+\toprule
+& \multicolumn{2}{c}{Galerkin} & \multicolumn{2}{c}{PM} & PM frente a\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Excitación & $N=N_c$ & $N=40$ & $N=N_c$ & $N=40$ & Galerkin, $N=40$\\
+\midrule
+\tabla{tab_s3}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparación con NEC-2 en el dipolo aislado}\label{sec:nec_dipolo}
+La Tabla~\ref{tab:dipolo} compara la impedancia del dipolo de tira ($w=0,01\lambda$, celdas de $\lambda/80$) con la del hilo equivalente en NEC-2 (51 segmentos por $\lambda$). Con $a=w/4$, NEC-2 resuena en $0,4669\lambda$ y el MoM en $0,4715\lambda$; la reactancia de NEC-2 supera a la del MoM en 4,8 a 7,2~$\Omega$ y la resistencia difiere en menos de 2,7~$\Omega$. La columna complementaria usa el radio $a=w\,e^{-3/2}=0,223w$, que se justifica en la Subsección~\ref{sec:nec}. Para la Yagi, NEC-2 da $Z_{\inn}=36,57+j20,66$, $36,34+j22,27$ y $36,33+j23,15~\Omega$ con 31, 51 y 81 segmentos por $\lambda$, es decir, con $\Delta/a=12,9$; $7,8$ y $4,9$.
+
+\begin{table}[tbp]
+\centering\small
+\caption{Impedancia de entrada ($\Omega$) del dipolo aislado de ancho $w=0,01\lambda$: MoM de tiras ($\lambda/80$) frente a NEC-2 con hilos de radio $a=w/4$ y $a=w\,e^{-3/2}$ (complementario), con 51 segmentos por $\lambda$.}
+\label{tab:dipolo}
+\begin{tabular}{l ccc}
+\toprule
+$l/\lambda$ & MoM, tiras & NEC-2, $a=w/4$ & NEC-2, $a=0,223w$\\
+\midrule
+\tabla{tab_dipolo}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Antena Yagi-Uda de tres elementos}\label{sec:yagi}
+La Figura~\ref{fig:geometria}, generada por la función \code{dibujar\_yagi} del script, muestra la geometría: tres tiras en $z=0$ con 40, 38 y 34 celdas ($d\approx\lambda/80$), es decir, $39+37+33=109$ rooftops, y el generador en la arista común de las dos celdas centrales del activo. La Tabla~\ref{tab:yagi} resume las métricas de radiación. El MoM da $Z_{\inn}=38,77+j13,39~\Omega$, $D=8,38$~dBi hacia $+y$ y F/B~$=14,74$~dB; NEC-2 da $36,34+j22,27~\Omega$, 8,58~dBi y 13,33~dB. La potencia radiada que se obtiene al integrar~\eqref{eq:campolejano} y la que entrega el generador, $P_{\inn}=\tfrac12\mathrm{Re}(V\alpha_I^*)$, coinciden al 0,006~\%. Los diagramas en los planos E y H (Figura~\ref{fig:patrones}) tienen anchos de haz a $-3$~dB de $62,9^\circ$ y $98,1^\circ$ con el MoM y de $61,8^\circ$ y $94,4^\circ$ con NEC-2.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{yagi_geometria}
+\caption{Yagi-Uda de tres tiras en el plano $z=0$, a escala, dibujada por \code{dibujar\_yagi()}. (a) Planta con longitudes y separaciones. (b) Detalle de las celdas y rooftops del elemento activo alrededor del generador.}
+\label{fig:geometria}
+\end{figure}
+
+\begin{table}[tbp]
+\centering\small
+\caption{Yagi de tres elementos: MoM de tiras ($\lambda/80$, Galerkin) frente a NEC-2 (hilos PEC, 51 segmentos por $\lambda$). La última columna (complementaria) usa el radio $a=w\,e^{-3/2}$. En un conductor perfecto la ganancia de NEC-2 coincide con la directividad.}
+\label{tab:yagi}
+\begin{tabular}{l ccc}
+\toprule
+& MoM, tiras & NEC-2, $a=w/4$ & NEC-2, $a=0,223w$\\
+\midrule
+\tabla{tab_yagi}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_yagi_patrones}
+\caption{Directividad de la Yagi en los planos E ($xy$, que contiene los elementos) y H ($yz$): MoM de tiras frente a NEC-2 con hilos PEC de radio $a=w/4$.}
+\label{fig:patrones}
+\end{figure}
+
+La Figura~\ref{fig:corrientes} muestra la amplitud, la fase y las componentes en fase y en cuadratura con el voltaje del generador. La fase es casi uniforme en cada elemento: varía $0,95^\circ$ en el reflector, $0,34^\circ$ en el director y $5,3^\circ$ en el activo, donde pasa de $-19,1^\circ$ en el generador a $-24,3^\circ$ en los extremos. En el rooftop alimentado, $\mathrm{Im}[I]=-7,96$~mA frente a $-8,43$~mA en sus vecinos, mientras que $\mathrm{Re}[I]$ es suave (23,04 frente a 22,98~mA). La Tabla~\ref{tab:elementos} reúne, para cada elemento, su impedancia aislada, la corriente central bajo onda plana normal (como en S4) y la corriente central dentro de la Yagi.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_yagi_corrientes}
+\caption{Corrientes en los elementos de la Yagi ($V=1$~V, Galerkin, $\lambda/80$): (a) amplitud, (b) fase, (c) componente en fase con el voltaje del generador, $\mathrm{Re}[I]$, y (d) componente en cuadratura, $\mathrm{Im}[I]$. Las componentes (c) y (d) son el equivalente unidimensional de los diagramas de S5.}
+\label{fig:corrientes}
+\end{figure}
+
+\begin{table}[tbp]
+\centering\small\setlength{\tabcolsep}{3.6pt}
+\caption{Elementos de la Yagi. $Z$ aislada: impedancia de cada tira sola con generador en su centro. Onda plana: corriente central de la tira sola bajo incidencia normal ($E_0=1$~V/m, Galerkin), como en S4. Yagi: corriente central dentro del arreglo ($V=1$~V) y su fase respecto de la del activo. Las columnas de elementos aislados son complementarias.}
+\label{tab:elementos}
+\begin{tabular}{l cc c c c c c}
+\toprule
+Elemento & $L/\lambda$ & $y/\lambda$ & $Z$ aislada ($\Omega$) & Onda plana (mA) & Yagi (mA) & Fase relativa & $I_{\rms}$ (mA)\\
+\midrule
+\tabla{tab_elementos}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Al alimentar por turnos el centro de cada tira (\code{solve\_gap}) se obtiene la matriz de admitancias de cortocircuito entre los tres centros; su inversa es la matriz de impedancias de circuito abierto, en el orden reflector, activo y director (complementario):
+\begin{equation}
+[Z]=\begin{pmatrix}87,0+j45,4 & 36,3-j37,8 & -12,2-j32,7\\ 36,3-j37,8 & 65,9-j4,3 & 39,1-j21,7\\ -12,2-j32,7 & 39,1-j21,7 & 51,6-j62,4\end{pmatrix}~\Omega .
+\label{eq:zmat}
+\end{equation}
+La Tabla~\ref{tab:fasores} descompone el campo lejano~\eqref{eq:campolejano} en las direcciones $\pm\hat{\mathbf{y}}$, donde $\sqrt{1-(\hat{\mathbf{r}}\cdot\hat{\mathbf{x}})^2}=1$, en la contribución $\sum_i\alpha_id_ie^{\pm jk_0y_i}$ de cada elemento. El cociente de las sumas reproduce la F/B de la Tabla~\ref{tab:yagi}.
+
+\begin{table}[tbp]
+\centering\small
+\caption{Contribución de cada elemento al campo lejano hacia $+y$ (frente) y hacia $-y$ (espalda), $\sum_i\alpha_id_ie^{\pm jk_0y_i}$ en mA$\cdot\lambda$ con $V=1$~V (complementario).}
+\label{tab:fasores}
+\begin{tabular}{l cc}
+\toprule
+Elemento & Hacia $+y$ & Hacia $-y$\\
+\midrule
+\tabla{tab_fasores}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Convergencia y umbral de la aproximación híbrida en la Yagi}\label{sec:conv_yagi}
+La Figura~\ref{fig:convergencia} y la Tabla~\ref{tab:convergencia} muestran la Yagi resuelta con mallas uniformes de 20 a 160 celdas por $\lambda$ (complementario). Con Galerkin, $R_{\inn}$ se mantiene entre 38,38 y 38,78~$\Omega$, mientras que $X_{\inn}$ crece de 11,48 a 14,72~$\Omega$; con PM, $X_{\inn}$ crece de 0,83 a 10,02~$\Omega$. Con Galerkin, $D$ cambia 0,09~dB y la F/B 0,5~dB en todo el intervalo. Si solo se refina el activo y el reflector y el director se mantienen en $\lambda/80$ (Figura~\ref{fig:convergencia}c), $X_{\inn}$ pasa de 11,91 a 15,01~$\Omega$ entre 10 y 128 celdas en el activo, y el dipolo aislado de $0,47\lambda$ sigue la misma tendencia, de $-2,85$ a $-1,31~\Omega$. La Tabla~\ref{tab:umbral} varía el umbral $\tau$ de la aproximación híbrida con la malla de diseño.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_yagi_convergencia}
+\caption{Convergencia de la Yagi (complementario). (a) $R_{\inn}$ y $X_{\inn}$ y (b) $I_{\rms}$ de cada elemento frente al número de celdas por $\lambda$ con malla uniforme (continua: Galerkin; discontinua: PM). (c) $X_{\inn}$ con Galerkin al refinar todo el arreglo, solo el elemento activo o un dipolo aislado de $0,47\lambda$.}
+\label{fig:convergencia}
+\end{figure}
+
+\begin{table}[tbp]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\caption{Convergencia de la Yagi con malla uniforme (complementario). $N_b$ es el número de rooftops.}
+\label{tab:convergencia}
+\begin{tabular}{cc cc cc cc}
+\toprule
+& & \multicolumn{2}{c}{$Z_{\inn}$ ($\Omega$)} & \multicolumn{2}{c}{$D$ hacia $+y$ (dBi)} & \multicolumn{2}{c}{F/B (dB)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Celdas por $\lambda$ & $N_b$ & Galerkin & PM & Galerkin & PM & Galerkin & PM\\
+\midrule
+\tabla{tab_convergencia}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tbp]
+\centering\small
+\caption{Efecto del umbral $\tau$ de la aproximación híbrida en la Yagi ($\lambda/80$, Galerkin; complementario). La última columna cuenta los términos del potencial escalar de una misma tira situados exactamente a $\tau d$ y cómo los clasifica el redondeo: ec.~\eqref{eq:cerca} / ec.~\eqref{eq:lejos}. El valor de diseño es $\tau=3,5$.}
+\label{tab:umbral}
+\begin{tabular}{c c c c c}
+\toprule
+$\tau$ & $Z_{\inn}$ ($\Omega$) & $D$ (dBi) & F/B (dB) & Empates en $R=\tau d$\\
+\midrule
+\tabla{tab_umbral}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Estudios paramétricos}\label{sec:parametricos}
+Las Figuras~\ref{fig:reflector} a~\ref{fig:elementos} reproducen los estudios 7.1 a 7.3 del script con MoM y NEC-2. Al alejar el reflector de $s_r=0,10\lambda$ a $0,40\lambda$, con el director fijo en $0,20\lambda$, $D$ pasa por un máximo de 8,43~dBi en $s_r=0,20\lambda$ (NEC-2: 8,62~dBi en $0,20\lambda$), la F/B cae de 23,25 a 9,70~dB y $R_{\inn}$ sube de 16,1 a 51,2~$\Omega$. El barrido complementario de la longitud del reflector (Figura~\ref{fig:reflector}d--f) da el máximo de $D$, 8,64~dBi, en $L_r=0,48\lambda$, y el de F/B, 15,28~dB, en $0,49\lambda$; en ese intervalo $R_{\inn}$ sube de 29,8 a 43,2~$\Omega$.
+
+En frecuencia, con todas las dimensiones escaladas (Figura~\ref{fig:frecuencia}), la F/B es $\ge10$~dB entre $f/f_0=0,937$ y $1,027$ (NEC-2: $0,929$ a $1,019$), la ROE respecto de $50~\Omega$ es $\le2$ entre $0,950$ y $1,013$ (NEC-2: $0,942$ a $1,003$) y $X_{\inn}=0$ en $f/f_0=0,986$ (NEC-2: $0,977$). La ROE mínima es 1,29 y en $f_0$ vale 1,48 (NEC-2: 1,31 y 1,83). La directividad crece con la frecuencia hasta 8,74~dBi en $f/f_0=1,03$ y cae a 4,51~dBi en $1,10$. Con directores de $0,43\lambda$ separados $0,25\lambda$ (Figura~\ref{fig:elementos}), $D$ sube de 5,57~dBi con 2 elementos a 12,77~dBi con 8, en pasos irregulares de 3,03; 0,63; 1,25; 0,98; 0,12 y 1,19~dB. La F/B alterna entre unos 10~dB con un número impar de directores y 17 a 37~dB con un número par.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_reflector}
+\caption{Efecto del reflector, MoM y NEC-2. (a)--(c) Separación $s_r$ con $L_r=0,50\lambda$ (estudio 7.1 del script). (d)--(f) Longitud $L_r$ con $s_r=0,25\lambda$ (complementario, misma función \code{barrido}).}
+\label{fig:reflector}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_frecuencia}
+\caption{Respuesta en frecuencia de la Yagi de tres elementos con todas las dimensiones, incluidos $w$ y $a$, escaladas con $f/f_0$ (estudio 7.2). (d) ROE respecto de $50~\Omega$ calculada a partir de $Z_{\inn}$ (complementario); la línea punteada marca ROE~$=2$.}
+\label{fig:frecuencia}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_elementos}
+\caption{Yagi con $n$ directores de $0,43\lambda$ separados $0,25\lambda$ (estudio 7.3). El script calcula la F/B y $Z_{\inn}$ de este barrido pero solo grafica $D$; (b) y (c) los muestran.}
+\label{fig:elementos}
+\end{figure}
+
+\subsection{Pérdidas resistivas}\label{sec:res_perdidas}
+La Figura~\ref{fig:perdidas} y la Tabla~\ref{tab:perdidas} muestran el efecto de $Z_s=R_s(1+j)$. La eficiencia de la Yagi baja de 99,69~\% con $R_s=0,003~\Omega/\square$ a 90,47~\% con $0,1~\Omega/\square$ y a 44,43~\% con $1~\Omega/\square$, mientras que el dipolo de $0,47\lambda$ conserva 96,61 y 74,13~\% con las dos últimas. Entre $0,003$ y $1~\Omega/\square$, $R_{\inn}$ sube de 38,85 a 72,22~$\Omega$ y la ganancia $G=\eta D$ cae de 8,37 a 4,47~dBi; $D$ se mantiene entre 8,38 y 8,40~dBi hasta $R_s=0,3~\Omega/\square$. NEC-2, con la conductividad equivalente $\sigma=\pi f_0\mu_0/R_s^2$ en los hilos, da eficiencias mayores, por ejemplo 93,15~\% con $0,1~\Omega/\square$. La última columna de la Tabla~\ref{tab:perdidas} es el cociente entre los dos modelos de la resistencia de pérdidas referida a la entrada, $R_{\mathrm{loss}}=(1-\eta)R_{\inn}$. Para el cobre, $R_s=4,52$~m$\Omega$ a 300~MHz, con lo que $\eta\approx99,5~\%$.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig_perdidas}
+\caption{Pérdidas resistivas con la condición de Leontovich. (a) Eficiencia de radiación de la Yagi (MoM y NEC-2) y del dipolo de $0,47\lambda$ (MoM); las líneas punteadas marcan $R_s$ del cobre a 300~MHz y a 10~GHz. (b) Impedancia de entrada y (c) directividad y ganancia hacia $+y$ de la Yagi (complementarios).}
+\label{fig:perdidas}
+\end{figure}
+
+\begin{table}[tbp]
+\centering\small\setlength{\tabcolsep}{3.6pt}
+\caption{Pérdidas con la condición de Leontovich, $Z_s=R_s(1+j)$. MoM: tiras con $Z_s$ sobre la corriente total. NEC-2: hilos de radio $w/4$ con $\sigma=\pi f_0\mu_0/R_s^2$, solo para $R_s\le1~\Omega/\square$. Las columnas de $R_{\inn}$, $G$, F/B y el cociente de $R_{\mathrm{loss}}$ son complementarias.}
+\label{tab:perdidas}
+\begin{tabular}{c ccccc ccc c}
+\toprule
+& \multicolumn{5}{c}{MoM, tiras} & \multicolumn{3}{c}{NEC-2, Yagi} & \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-9}
+$R_s$ ($\Omega/\square$) & $\eta$ Yagi (\pcraw) & $\eta$ dipolo (\pcraw) & $R_{\inn}$ ($\Omega$) & $G$ (dBi) & F/B (dB) & $\eta$ (\pcraw) & $R_{\inn}$ ($\Omega$) & $G$ (dBi) & $R_{\mathrm{loss}}^{\mathrm{MoM}}/R_{\mathrm{loss}}^{\mathrm{NEC}}$\\
+\midrule
+\tabla{tab_perdidas}
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Análisis y discusión}\label{sec:analisis}
+Tras verificar el \textit{solver} MPIE-MoM frente a los casos de Harrington y Mosig~\cite{harrington,mosig2} y presentar los resultados del arreglo Yagi-Uda de tres elementos, esta sección interpreta el comportamiento físico y numérico del modelo. Dado que la implementación generaliza la arquitectura de \code{DynamicPlate.m} ---concebida originalmente para una placa o tira aislada--- hacia múltiples tiras paralelas acopladas mediante la clase \code{StripArray}, el análisis contrasta sistemáticamente las pruebas de referencia de Mosig (S1--S5)~\cite{mosigsup} con el régimen de arreglo:
+\begin{itemize}
+\item \textbf{Precisión y convergencia (Subsección~\ref{sec:precision}):} validez de la aproximación dinámica híbrida (S1) y de la regla de discretización de malla (S3) en presencia de celdas estrechas y acoplamiento mutuo.
+\item \textbf{De la tira aislada al arreglo (Subsección~\ref{sec:arreglo}):} transición desde la respuesta resonante de un elemento único (S4) hacia la redistribución de amplitud y fase inducida entre reflector, elemento activo y director (S2, S4).
+\item \textbf{Corrientes y radiación (Subsección~\ref{sec:nec}):} significado físico de las componentes en fase y en cuadratura de la corriente (S5), su correspondencia con los diagramas en los planos $E$ y $H$, y su contraste frente a NEC-2.
+\item \textbf{Diseño y pérdidas (Subsección~\ref{sec:diseno}):} sensibilidad de la directividad, la F/B y la impedancia a la geometría y a la frecuencia, y efecto de $Z_s\neq0$.
+\item \textbf{Alcances (Subsección~\ref{sec:limites}):} particularidades halladas en la réplica y limitaciones de la clase \code{StripArray}.
+\end{itemize}
+
+\subsection{Precisión numérica y convergencia de malla (contraste con S1 y S3)}\label{sec:precision}
+\paragraph{Aproximación híbrida y tamaño de celda.}
+Con celdas de $\lambda/80$, el error de la aproximación cercana~\eqref{eq:cerca} es de 0,024 a 0,054~\% en todos los pares de la Tabla~\ref{tab:s1}, y en la Yagi pasar de $\tau=3,5$ a $\tau\to\infty$ (la ec.~\eqref{eq:cerca} en toda la matriz) cambia $Z_{\inn}$ de $38,774+j13,387$ a $38,780+j13,510~\Omega$: 0,006~$\Omega$ en la parte real y 0,12~$\Omega$ en la reactiva, con variaciones de $D$ y F/B menores que 0,001 y 0,02~dB (Tabla~\ref{tab:umbral}). S1 encuentra 3,47~\% ($\lambda/10$) y 0,86~\% ($\lambda/20$) en el término propio y concluye que con $\lambda/20$ el error es menor que 1~\% en toda la matriz; las columnas complementarias prolongan esa tendencia, porque el error de~\eqref{eq:cerca} lejos de la celda propia tiende a $(k_0a)^2/12$, que vale 3,29; 0,82; 0,21 y 0,051~\% de $\lambda/10$ a $\lambda/80$ y explica las asíntotas de 3,3 y 0,8~\% de S1. Ese error es dinámico: proviene de no promediar la fase $e^{-jk_0R}$ dentro de las celdas, y para dos celdas uniformes su término de segundo orden es $k_0^2\langle\rho_\parallel^2\rangle/2=(k_0a)^2/12$. El error de~\eqref{eq:lejos} entre celdas próximas es, en cambio, estático: sustituye el promedio de $1/R$ por su valor entre centros, con un error relativo de $\approx1/(12n^2)$ a $n$ celdas para celdas cuadradas alineadas, y por eso sigue en 10~\% para celdas vecinas y en 0,31~\% a cinco celdas aun con $\lambda/80$. En la Yagi, todas las interacciones entre tiras distintas (separación $\ge0,20\lambda$, unas 16 celdas) usan~\eqref{eq:lejos} con un error del orden de 0,05~\%, y la región cercana se limita a $\pm3$ celdas a lo largo de cada tira.
+
+La Tabla~\ref{tab:umbral} muestra además una sensibilidad que S1 no anticipa. Con umbrales enteros ($\tau=4$, 5 y 6) la reactancia cambia en $+1,35$, $-3,66$ y $-1,41~\Omega$, mientras que $\tau=4,5$, $5,01$ y $5,5$ reproducen el resultado de $\tau=3,5$ con diferencias $\le0,05~\Omega$. En una malla uniforme, las distancias entre las celdas de carga de una tira son múltiplos enteros de $d$; con $\tau$ entero aparecen empates $R=\tau d$ que el redondeo de coma flotante asigna a~\eqref{eq:cerca} o a~\eqref{eq:lejos} sin criterio geométrico (476 y 300 términos con $\tau=4$). La matriz sigue siendo simétrica, pero términos geométricamente iguales reciben aproximaciones distintas y la matriz de cada tira deja de depender solo de $|i-j|$. El potencial escalar combina esos términos como una segunda diferencia, $\Psi_{++}+\Psi_{--}-\Psi_{+-}-\Psi_{-+}$, que a $m$ celdas vale $\approx2/m^2$ de cada término (8~\% para $m=5$), de modo que una discrepancia de 0,3 a 0,5~\% entre~\eqref{eq:cerca} y~\eqref{eq:lejos} en uno de ellos se convierte en un error de 4 a 6~\% en el elemento de matriz. En mallas uniformes conviene entonces un umbral semientero, como el $\tau=3,5$ de \code{DynamicPlate}: la recomendación de S1 de pasar a la aproximación lejana a partir de cinco celdas debe implementarse como $\tau=4,5$ o $5,5$, no como $\tau=5$. Con $d\approx\lambda/80$ y $\tau$ semientero, la aproximación híbrida deja de ser una fuente de error apreciable frente a la discretización de la corriente y al modelo de alimentación.
+
+\paragraph{Convergencia de $Z_{\inn}$ e $I_{\rms}$ y celda del generador.}
+Al refinar la malla uniforme de 20 a 160 celdas por $\lambda$, $R_{\inn}$ (Galerkin) se mantiene entre 38,38 y 38,78~$\Omega$, pero $X_{\inn}$ pasa de 11,48 a 14,72~$\Omega$ sin estabilizarse: entre 40, 80 y 160 celdas por $\lambda$ crece 1,53 y 1,33~$\Omega$ cada vez que $d$ se reduce a la mitad (Tabla~\ref{tab:convergencia}). Con PM la reactancia converge más despacio (3,89; 7,51 y 10,02~$\Omega$), y con $\lambda/80$ PM difiere de Galerkin en 5,9~$\Omega$ en $X_{\inn}$, en 5,6~\% en $R_{\inn}$ y en 8,5~\% en el $I_{\rms}$ del director. Entre 80 y 160 celdas por $\lambda$, los $I_{\rms}$ de Galerkin cambian 1,7; 1,3 y 0,4~\% (reflector, activo y director), $D$ cambia 0,02~dB y la F/B 0,2~dB. S3 propone la regla de 20 celdas por $\lambda$, con errores menores que 3~\% para el generador concentrado y diferencias Galerkin--PM de 5 a 7~\%, y el artículo principal habla de resultados estables al 1~\% con esa misma regla~\cite{mosig2}. En nuestra réplica de S3 (Tabla~\ref{tab:s3}), el error con 20 celdas por $\lambda$ queda entre 1,3 y 3,5~\%, en el límite de la cota del suplementario y por encima de la del artículo. En la Yagi, 20 celdas por $\lambda$ bastan para $R_{\inn}$ (0,8~\% respecto de 160 celdas) y para $D$ (0,09~dB), pero subestiman $X_{\inn}$ en 3,2~$\Omega$, un 22~\%.
+
+La diferencia de comportamiento entre las dos partes de $Z_{\inn}$ tiene un origen físico. $R_{\inn}$ está ligada a la potencia radiada, una integral de la corriente sobre todo el arreglo que depende de su forma global; $X_{\inn}$ contiene además la energía reactiva almacenada en el campo cercano del generador. El \textit{delta-gap} impone el voltaje en la arista común de las dos celdas centrales con $e_I=4\pi jV/\eta_0$, que no depende de $d$, de modo que su campo cercano solo se resuelve a la escala de la celda y cambia con ella. Dos pruebas lo confirman: al refinar solo el activo, $X_{\inn}$ recorre casi el mismo intervalo que con malla uniforme (de 11,91 a 15,01~$\Omega$), y el dipolo aislado muestra la misma deriva (de $-2,85$ a $-1,31~\Omega$), así que no se trata de un efecto del acoplamiento. En la corriente, la huella del generador es el pico de $\mathrm{Im}[I]$ en el rooftop alimentado ($-7,96$ frente a $-8,43$~mA en los vecinos, Figura~\ref{fig:corrientes}d), sin rastro en $\mathrm{Re}[I]$. Parte del cambio de $I_{\rms}$ es, además, un sesgo de la propia definición de S3: promediar $|I|^2$ sobre los $N-1$ rooftops interiores de una corriente senoidal da un exceso de $\sqrt{N/(N-1)}-1\approx1/(2N)$, un 1,3~\% para $N=40$, aunque la corriente no cambie. Por último, la igualdad $P_{\mathrm{rad}}/P_{\inn}=0,99994$ entre la potencia entregada por el generador y la integrada en el campo lejano indica que las aproximaciones~\eqref{eq:cerca} y~\eqref{eq:lejos} no introducen pérdidas ni ganancias espurias de potencia.
+
+En consecuencia, la malla de $\lambda/80$ predice $R_{\inn}$, $D$ y F/B con incertidumbres de 0,2~\%, 0,02~dB y 0,2~dB, pero $X_{\inn}$ solo con una de $\approx1,3~\Omega$ (10~\%) ligada al modelo de alimentación. Para predecir con precisión la parte reactiva de $Z_{\inn}$, que determina la adaptación y la ROE, no basta con refinar la malla: hace falta un modelo de alimentación de ancho finito o un refinamiento local con extrapolación. Conviene además Galerkin, cuya reactancia con $\lambda/80$ está más cerca del valor de la malla más fina que la de PM con $\lambda/160$.
+
+\subsection{De la placa aislada al arreglo acoplado (contraste con S2 y S4)}\label{sec:arreglo}
+\paragraph{De \code{DynamicPlate} a \code{StripArray}.}
+La Yagi se resuelve con 109 rooftops $\hat{\mathbf{x}}$ en tres tiras de una sola celda de ancho, con pasos $d=0,01250$, $0,01237$ y $0,01265\lambda$. De los 11\,881 elementos de su matriz, 7\,902 (dos tercios) acoplan tiras distintas y se evalúan con~\eqref{eq:lejos}, y el vector de excitación tiene un único elemento no nulo. La placa de la Fig.~7 de~\cite{mosig2} usa, en cambio, 760 rooftops $\hat{\mathbf{x}}$ e $\hat{\mathbf{y}}$ sobre celdas idénticas, con los cuatro bloques $xx$, $xy$, $yx$ y $yy$, y una onda plana que excita todos los rooftops $\hat{\mathbf{x}}$. S2 presenta \code{DynamicPlate} como un código para placas paralelas excitadas por onda plana y señala que los hilos pueden aproximarse por tiras y que un generador serie es fácil de implementar, sin desarrollar ese caso; S4 aplica el código a una tira aislada bajo onda plana. Bajo incidencia normal cada celda recibe el mismo campo, y la corriente es la respuesta resonante de la tira. Con \textit{delta-gap}, solo el activo está excitado: el reflector y el director reciben su excitación a través de los bloques fuera de la diagonal, es decir, del campo cercano del activo, con una amplitud y una fase que dependen de la distancia. Como las tiras tienen longitudes distintas, sus celdas no son iguales, y la interacción de Galerkin entre celdas desiguales requiere la versión generalizada de las integrales de la Parte~1 (\code{av\_discr\_gf} en la clase \code{MoM}, cuadratura de Gauss sobre la celda de prueba en \code{psi\_stat}), mientras que \code{DynMoM} supone celdas idénticas. Al no haber corriente $\hat{\mathbf{y}}$ desaparecen los bloques $xy$ y $yx$, y entre tiras paralelas actúan el potencial vector de las corrientes $\hat{\mathbf{x}}$ y el potencial escalar de los dobletes de carga de cada rooftop. La extensión no añade física a la MPIE, pero sí dos requisitos numéricos: interacciones entre celdas de distinto tamaño y bloques de acoplamiento entre tiras. Con separaciones $\ge0,20\lambda$, esos bloques solo dependen de $e^{-jk_0R}/(k_0R)$ entre centros, de modo que el acoplamiento mutuo, que es la física que define a la Yagi, queda calculado con la precisión de la aproximación lejana de S1.
+
+\paragraph{Amplitud y fase en reflector, activo y director.}
+Bajo onda plana normal, como en S4, la corriente central de cada elemento aislado vale $3,54\angle-33,0^\circ$~mA ($0,50\lambda$), $4,39\angle-3,6^\circ$~mA ($0,47\lambda$) y $3,29\angle45,5^\circ$~mA ($0,43\lambda$), y con generador sus impedancias son $89,8+j44,4$, $71,4-j2,3$ y $52,8-j61,9~\Omega$ (Tabla~\ref{tab:elementos}). Dentro de la Yagi, las corrientes centrales son $8,78\angle108,7^\circ$, $24,38\angle-19,0^\circ$ y $16,31\angle-168,1^\circ$~mA: respecto del activo, el reflector adelanta $127,7^\circ$ con amplitud relativa 0,36 y el director atrasa $149,0^\circ$ con 0,67. S4 sitúa la resonancia de la tira, donde la fase de la corriente bajo onda plana pasa por cero, cerca de $0,47\lambda$, y Mosig señala que allí la admitancia con generador sería real. Los elementos aislados lo confirman: el activo de $0,47\lambda$ tiene fase $-3,6^\circ$ y $X=-2,3~\Omega$; el reflector, más largo, es inductivo y su corriente atrasa ($-33,0^\circ$); el director, más corto, es capacitivo y su corriente adelanta ($+45,5^\circ$).
+
+En el arreglo cada parásito está en cortocircuito en su centro. La condición $V_p=0$ con la matriz~\eqref{eq:zmat} da, si se desprecia el acoplamiento entre parásitos~\cite{balanis},
+\begin{equation}
+\frac{I_p}{I_A}\simeq-\frac{Z_{pA}}{Z_{pp}},\qquad\arg\frac{I_p}{I_A}\simeq180^\circ+\arg Z_{pA}-\arg Z_{pp}.
+\label{eq:parasito}
+\end{equation}
+La reactancia propia actúa con el mismo signo que en S4: $\arg Z_{RR}=+27,5^\circ$ le resta fase a la corriente del reflector y $\arg Z_{DD}=-50,4^\circ$ se la suma a la del director. Lo que cambia es la excitación, que ahora es $-Z_{pA}I_A$ en lugar de un campo uniforme. Con $Z_{RA}=36,3-j37,8~\Omega$ ($s=0,25\lambda$) y $Z_{DA}=39,1-j21,7~\Omega$ ($s=0,20\lambda$), la ec.~\eqref{eq:parasito} predice $0,53\angle106,4^\circ$ para el reflector y $0,55\angle-158,7^\circ$ para el director. La diferencia con la solución completa, $0,36\angle127,7^\circ$ y $0,67\angle-149,0^\circ$, es el efecto de $Z_{RD}=-12,2-j32,7~\Omega$, el acoplamiento entre reflector y director a $0,45\lambda$. La longitud de cada parásito fija entonces el signo de su reactancia y con él el sentido del desfase: más largo que la resonancia ($\approx0,47\lambda$ con $w=0,01\lambda$) en el reflector y más corto en el director. Las amplitudes, en cambio, no se pueden ajustar elemento por elemento, porque el acoplamiento entre parásitos reduce la corriente del reflector de 0,53 a 0,36 veces la del activo; el ajuste fino exige resolver el arreglo completo, como hace \code{StripArray}.
+
+\subsection{Interpretación compleja de corrientes y patrón de radiación (contraste con S5 y NEC-2)}\label{sec:nec}
+\paragraph{Componentes en fase y en cuadratura.}
+Con el voltaje del generador como referencia de fase, en el centro del activo $\mathrm{Re}[I]=23,04$~mA e $\mathrm{Im}[I]=-7,96$~mA, que con $V=1$~V son la conductancia y la susceptancia de entrada, $Y_{\inn}=23,04-j7,96$~mS. El director lleva sobre todo corriente en contrafase con $V$ ($-15,96-j3,37$~mA) y el reflector sobre todo en cuadratura ($-2,81+j8,31$~mA). Hacia $+y$, las contribuciones del reflector y del director (Tabla~\ref{tab:fasores}) forman con la del activo ángulos de $+40,4^\circ$ y $-74,0^\circ$ y suman 11,58~mA$\cdot\lambda$, el 75~\% de la suma de sus módulos; hacia $-y$ forman ángulos de $-139,6^\circ$ y $+142,0^\circ$ y dejan un residuo de 2,12~mA$\cdot\lambda$. El cociente de ambos da la F/B, 14,74~dB. En S5 Mosig usa $\mathrm{Re}\,\mathbf{J}$ e $\mathrm{Im}\,\mathbf{J}$ para leer la dirección y la polarización de la corriente en una placa: las dos partes son casi paralelas a $\mathbf{E}$ y la imaginaria muestra componentes $J_y$ cerca de los bordes perpendiculares al campo. En la Yagi la lectura equivalente es unidimensional, y como la fase varía menos de $1^\circ$ a lo largo de cada parásito y $5,3^\circ$ en el activo, la información útil está en la diferencia de fase entre elementos.
+
+Hacia $\pm y$, el factor $e^{\pm jk_0y_i}$ suma a cada elemento un retardo de propagación de $k_0|y_i|$: $90^\circ$ para el reflector y $72^\circ$ para el director, con signo opuesto en las dos direcciones. Hacia $+y$ ese retardo compensa en parte el desfase de las corrientes y las tres contribuciones se suman; hacia $-y$ lo agrava, y reflector y director quedan casi en oposición con el activo. Las corrientes no siguen el desfase de un arreglo \textit{end-fire} ordinario ($+90^\circ$ y $-72^\circ$ respecto del activo): el reflector adelanta $127,7^\circ$ y el director atrasa $149,0^\circ$, porque sus fases las fija el acoplamiento de la ec.~\eqref{eq:parasito} y no un desfase impuesto. El factor de elemento $\sqrt{1-(\hat{\mathbf{r}}\cdot\hat{\mathbf{x}})^2}$ anula la radiación según $\pm x$ en el plano E, y por eso el haz mide $62,9^\circ$ en ese plano frente a $98,1^\circ$ en el plano H, donde el factor vale 1 y solo actúa el factor de arreglo. $D$ y F/B dependen entonces de los cocientes complejos de corriente y no de $Z_{\inn}$, lo que explica que la incertidumbre de 1,3~$\Omega$ en $X_{\inn}$ (Subsección~\ref{sec:precision}) apenas cambie la directividad. Mejorar la F/B exige reducir el residuo hacia $-y$ ajustando amplitud y fase del reflector, y la descomposición de la Tabla~\ref{tab:fasores} muestra directamente cuánto aporta cada elemento.
+
+\paragraph{Validación cruzada con NEC-2.}
+Para la Yagi, NEC-2 con $a=w/4$ da $Z_{\inn}=36,34+j22,27~\Omega$ frente a $38,77+j13,39~\Omega$ del MoM ($\Delta R=-2,4~\Omega$, $-6,3~\%$, y $\Delta X=+8,9~\Omega$), $D=8,58$ frente a 8,38~dBi, F/B de 13,33 frente a 14,74~dB y anchos de haz de $61,8^\circ$ y $94,4^\circ$ frente a $62,9^\circ$ y $98,1^\circ$. En el dipolo, NEC-2 resuena en $0,4669\lambda$ y el MoM en $0,4715\lambda$, con $X_{\mathrm{NEC}}-X_{\mathrm{MoM}}$ entre 4,8 y 7,2~$\Omega$. Mosig valida las tiras con los hilos de Harrington a través de curvas digitalizadas (Figs.~3 a~5 de~\cite{mosig2}); NEC-2 permite repetir esa comparación con un código de hilos independiente y en un arreglo acoplado.
+
+Dos mecanismos explican la diferencia. El primero es el radio equivalente. La regla $w=4a$~\cite{mosig2,balanis} corresponde a la distribución real de carga de una tira conductora, que se concentra en los bordes; \code{StripArray} usa una sola celda en el ancho y reparte corriente y carga de manera uniforme, y el radio equivalente de esa distribución es la distancia media geométrica de un segmento, $a_{\mathrm{eq}}=w\,e^{-3/2}=0,223w$, un 11~\% menor. Con ese radio NEC-2 da $37,61+j19,27~\Omega$ para la Yagi, lo que cierra la mitad de la diferencia en $R_{\inn}$ y un tercio de la de $X_{\inn}$. El segundo es el modelo de alimentación: NEC-2 aplica el voltaje como un campo uniforme sobre el segmento central, de $0,0188\lambda$, mientras que el MoM lo concentra en una arista entre celdas de $0,0124\lambda$, y cada modelo almacena una energía reactiva distinta cerca del generador. Ambos códigos muestran la misma sensibilidad: $X_{\inn}$ crece 1,3 a 1,5~$\Omega$ por cada reducción a la mitad de $d$ en el MoM y pasa de 20,66 a 23,15~$\Omega$ entre 31 y 81 segmentos por $\lambda$ en NEC-2, mientras que $R_{\inn}$ varía menos de 0,3~$\Omega$ en ambos (de 40 a 160 celdas por $\lambda$ en el MoM). Los diagramas dependen de los cocientes de corriente, que son menos sensibles: $D$ difiere 0,2~dB. La F/B difiere más, 1,4~dB, porque depende de un residuo de cancelación que es 5,5 veces menor que el campo frontal.
+
+El MoM de tiras y NEC-2 coinciden, por tanto, en lo que depende de la forma de las corrientes (directividad, anchos de haz y tendencias paramétricas de las Figuras~\ref{fig:reflector} a~\ref{fig:elementos}) y difieren en la reactancia de entrada, que depende del radio equivalente y del modelo de alimentación. Para comparar $Z_{\inn}$ entre códigos conviene usar $a=0,223w$ en NEC-2 cuando la tira se discretiza con una sola celda en el ancho, e informar $X_{\inn}$ junto con su sensibilidad a la celda del generador.
+
+\subsection{Sensibilidad paramétrica y efecto de pérdidas resistivas (Leontovich)}\label{sec:diseno}
+\paragraph{Geometría y frecuencia.}
+Al acercar el reflector de $0,40\lambda$ a $0,10\lambda$, la F/B sube de 9,70 a 23,25~dB, pero $R_{\inn}$ baja de 51,2 a 16,1~$\Omega$, y $D$ tiene un máximo plano de 8,43~dBi en $s_r=0,20\lambda$, solo 0,05~dB por encima del diseño ($s_r=0,25\lambda$). Al variar la longitud del reflector, $D$ es máxima en $L_r=0,48\lambda$ (8,64~dBi) y la F/B en $0,49\lambda$ (15,28~dB). En frecuencia, la banda con F/B~$\ge10$~dB va de $f/f_0=0,937$ a $1,027$ (9,0~\%), la de ROE~$\le2$ respecto de $50~\Omega$ va de $0,950$ a $1,013$ (6,4~\%) y la resonancia ($X_{\inn}=0$) cae en $0,986$, cerca del mínimo de ROE (1,29). Con directores iguales, $D$ crece de 5,57 a 12,77~dBi entre 2 y 8 elementos con pasos irregulares, y la F/B alterna entre unos 10~dB y 17 a 37~dB según la paridad del número de directores. NEC-2 reproduce todas las tendencias con desplazamientos pequeños: máximo de $D$ en $s_r=0,20\lambda$ (8,62~dBi), banda de F/B de $0,929$ a $1,019$ y de ROE de $0,942$ a $1,003$. Las mediciones de Viezbicke~\cite{viezbicke} encuentran la ganancia máxima de un dipolo con reflector a $0,2\lambda$ y, con directores de igual longitud, una ganancia que oscila con la longitud de la antena. Sus diseños optimizados alcanzan 7,1~dBd (9,25~dBi) con tres elementos y $0,4\lambda$ de longitud total, y 10,2~dBd (12,35~dBi) con seis elementos y $1,2\lambda$, frente a 8,38~dBi de nuestro diseño de tres elementos y $0,45\lambda$, y 11,46~dBi de nuestra Yagi de seis elementos y $1,25\lambda$.
+
+Un reflector más cercano se acopla más con el activo, lleva más corriente y cancela mejor el campo hacia $-y$; al mismo tiempo, la impedancia mutua se resta de la propia, $Z_{\inn}\simeq Z_{AA}-Z_{AR}^2/Z_{RR}$ en la aproximación de dos elementos, y por eso $R_{\inn}$ cae al reducir $s_r$. La directividad, en cambio, necesita que las contribuciones se sumen hacia $+y$, lo que favorece una separación intermedia. En frecuencia escalan todas las dimensiones eléctricas. El borde inferior de la banda de F/B ($0,937$) coincide con la frecuencia a la que el reflector alcanza su longitud resonante ($0,471/0,50=0,943$) y pierde el carácter inductivo que, según la ec.~\eqref{eq:parasito}, fija la fase de su corriente. Hacia arriba, el director se acerca a su propia resonancia ($0,471/0,43=1,095$), su reactancia capacitiva disminuye y cambia el desfase que cancelaba el campo trasero. La alternancia de la F/B con el número de directores es compatible con una onda lenta a lo largo de la cadena de directores que se refleja en el último: con separación de $0,25\lambda$, cada director añadido alarga en $\approx\lambda/2$ el recorrido de ida y vuelta de la onda reflejada, y su interferencia en el activo alterna entre constructiva y destructiva.
+
+El diseño de tres elementos está cerca del óptimo de $D$ en $s_r$ y en $L_r$ (a 0,05 y 0,26~dB), pero no del de F/B, que pide un reflector más cercano o más corto a costa de $R_{\inn}$; elegir $s_r$ es un compromiso entre F/B y adaptación. En $f_0$, $Z_{\inn}=38,8+j13,4~\Omega$ da una ROE de 1,48 en 50~$\Omega$ sin red de adaptación, y trabajar un 1,4~\% por debajo de $f_0$ anularía la reactancia. Para más de tres elementos, los directores iguales dan ganancias irregulares y conviene optimizar sus longitudes, como en~\cite{viezbicke}.
+
+\paragraph{Pérdidas con la condición de Leontovich.}
+Con $R_s=0,1~\Omega/\square$, la eficiencia de la Yagi baja a 90,47~\% (dipolo: 96,61~\%), $R_{\inn}$ sube de 38,77 a 41,45~$\Omega$ y la ganancia hacia $+y$ cae de 8,38 a 7,96~dBi con $D$ casi constante (8,40~dBi). Con $1~\Omega/\square$, $\eta=44,43~\%$, $R_{\inn}=72,22~\Omega$, $G=4,47$~dBi y F/B~$=7,30$~dB. Con cobre la pérdida es de 0,5~\% a 300~MHz ($R_s=4,52$~m$\Omega$) y de 2,6~\% a 10~GHz ($R_s=26,1$~m$\Omega$), es decir, 0,02 y 0,11~dB. NEC-2 da eficiencias algo mayores (93,15 y 46,94~\%), y el cociente de las resistencias de pérdida referidas a la entrada, $R_{\mathrm{loss}}=(1-\eta)R_{\inn}$, vale 1,577; 1,555; 1,547 y 1,509 para $R_s$ de $0,003$ a $0,1~\Omega/\square$, muy cerca de $\pi/2=1,571$. Mosig introduce la IBC con $Z_s$ como impedancia equivalente de lámina sobre la corriente total~\cite{mosig2}, que es lo que implementa el término diagonal $j(Z_s/30)\,d/w$ de \code{StripArray}.
+
+Con corriente uniforme en el ancho, la potencia disipada por unidad de longitud es $\tfrac12R_s|I|^2/w$ en la tira y $\tfrac12R_s|I|^2/(2\pi a)$ en el hilo; con $a=w/4$, el cociente es $2\pi a/w=\pi/2$. La equivalencia $w=4a$ conserva el campo exterior, pero no el perímetro que disipa. A medida que $R_s$ crece, el cociente se aleja de $\pi/2$ (1,22 con $1~\Omega/\square$) porque las pérdidas modifican las corrientes de forma distinta en cada modelo. La Yagi pierde más que el dipolo por dos razones: su resistencia de radiación es casi la mitad (38,7 frente a 71,4~$\Omega$), de modo que la misma $R_{\mathrm{loss}}$ es una fracción mayor, y las corrientes inducidas en los parásitos también disipan ($I_{\rms}=12,1$~mA en el director frente a 18,3~mA en el activo). Además, las pérdidas amortiguan a los parásitos: con $1~\Omega/\square$ la F/B cae de 14,7 a 7,3~dB y $D$ de 8,38 a 7,99~dBi, de modo que la ganancia cae más deprisa que $\eta$. Con cobre en VHF y UHF las pérdidas son despreciables, y el modelo de pérdidas solo pesa con materiales resistivos, láminas delgadas o diseños de $R_{\inn}$ baja (reflector cercano), donde la misma $R_s$ reduce más la eficiencia. Para comparar con NEC-2 o con mediciones, $R_s$ debe interpretarse como impedancia equivalente sobre la corriente total: una tira gruesa con corriente en sus dos caras corresponde, en primera aproximación, a $R_s/2$.
+
+\subsection{Alcances, limitaciones del modelo y discrepancias observadas}\label{sec:limites}
+\paragraph{Particularidades del artículo y del material suplementario.}
+Cuatro detalles de~\cite{mosig2,mosigsup} no se reproducen tal como están descritos. (i) La Fig.~5 de~\cite{mosig2} y las curvas de onda plana de S3 solo coinciden si se elimina el factor $\cos\theta$ de la ec.~(23) de~\cite{mosig2}, con $\phi=180^\circ$ y PM; con el factor, la corriente a $\theta=60^\circ$ se reduce a la mitad. (ii) La leyenda de la Fig.~6 de~\cite{mosig2} está intercambiada. (iii) Los máximos de S4, de 0,31 a 3,50~mA, se obtienen con $\lambda=1$~m, PM y $N=74$, mientras que la tira de 30~cm del texto da de 0,23 a 2,12~mA. (iv) En S5, los máximos de $\mathrm{Im}\,\mathbf{J}$ (1,98 y 5,78) superan a los publicados (1,46 y 1,17), y los cocientes RMS publicados ($\approx10$ y $\approx9$) coinciden con nuestro cociente total para $\lambda/2$ (8,8) pero con el de la parte imaginaria para $\lambda$ (8,9). Fuera de estos casos la réplica coincide con lo publicado dentro de 0,02 puntos porcentuales en S1, de 0,0025~mS en la Fig.~3, de 1~\% en los máximos de S4 y de la precisión con que se citan los valores de la Fig.~7 de~\cite{mosig2} (Tabla~\ref{tab:validacion}). Cada detalle tiene una lectura física. En (i), para la polarización usada $\cos\theta$ es la proyección de $\mathbf{E}$ sobre la tira, y la figura publicada equivale a normalizar el campo tangencial a 1~V/m. En (ii), $J_x$ es normal a los bordes $x=0,\lambda$ y debe anularse en ellos, mientras que es tangente a los bordes $y=0,\lambda$, donde la singularidad de borde lo hace crecer; la curva con picos solo puede ser el corte en $y$. En (iii), para un $E_0$ dado la corriente inducida escala con $\lambda$, y los cocientes entre las dos versiones coinciden con $1/\lambda$ en metros (por ejemplo, $1,334/0,400\approx1/0,3$). En (iv), con $|\mathrm{Re}\,\mathbf{J}|\le5,07$ y $|\mathrm{Im}\,\mathbf{J}|\le1,17$ el módulo de $\mathbf{J}$ no pasaría de 5,2, pero la Fig.~7a del mismo artículo muestra $|J_x|$ de 7 a 8 (7,75 aquí): los datos publicados son incompatibles entre sí y no permiten identificar el origen. Al usar~\cite{mosig2,mosigsup} como referencia, los parámetros no declarados ($\phi$, estrategia, $N$ y normalización) deben fijarse por ajuste. Los resultados de la Yagi no dependen de estas particularidades, porque usan generador y Galerkin, validados con la Fig.~3.
+
+\paragraph{Limitaciones de \code{StripArray}.}
+\code{StripArray} usa una sola celda en el ancho y solo rooftops $\hat{\mathbf{x}}$, de modo que $J_y=0$ y $J_x$ es uniforme en el ancho; todas las tiras están en $z=0$ y orientadas según $x$; el conductor tiene espesor nulo, y la alimentación es un \textit{delta-gap} ideal. En la placa $\lambda\times\lambda$, donde sí se calculan ambas componentes, $J_y$ llega a 0,53 frente a 7,75 de $J_x$, con un cociente RMS de 17. Mosig modela los hilos con la regla $w=4a$, y \code{DynamicPlate} admite corrientes en $x$ e $y$ y placas paralelas a distintas alturas (\code{DynMoM} recibe las coordenadas $z$ de ambas celdas), capacidades que \code{StripArray} no usa. En una tira de $0,01\lambda$ la corriente transversal sería aún menor que en la placa y su omisión es razonable. La distribución transversal de $J_x$, con su singularidad de borde, sí importa: fija el radio equivalente ($0,223w$ en lugar de $0,25w$, Subsección~\ref{sec:nec}) y afecta a la estimación de pérdidas, porque los bordes concentran corriente y disipan más. La geometría coplanar impide modelar elementos en planos distintos, un \textit{boom} conductor o un plano de tierra, y el espesor nulo obliga a interpretar $Z_s$ como impedancia equivalente de lámina. El \textit{delta-gap} ideal deja $X_{\inn}$ ligada a la celda del generador (Subsección~\ref{sec:precision}), y el llenado de la matriz con bucles de Python crece como $N_b^2$. El modelo sirve, por tanto, para Yagis planas de elementos delgados ($w\lesssim0,01\lambda$) en espacio libre y para estudiar $R_{\inn}$, $D$, F/B y sus tendencias con la geometría y la frecuencia, con NEC-2 como respaldo independiente. Para predecir $X_{\inn}$ con un error menor que $\approx10~\%$, estimar pérdidas reales o incluir \textit{boom} y alimentación, las extensiones naturales son varias celdas en el ancho, un gap de ancho finito y la vectorización del llenado, ya disponible en la clase \code{MoM}.
+
+\section{Conclusiones}
+\begin{itemize}
+\item \mbox{}
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{harrington} R. F. Harrington, \textit{Field Computation by Moment Methods}. Piscataway, NJ, USA: IEEE Press, 1993. Reprint from 1968.
+\bibitem{mosig2} J. R. Mosig, ``Roger f. harrington and the method of moments: Part 2: Electrodynamics,'' \textit{IEEE Antennas and Propagation Magazine}, vol.~66, no.~2, pp.~24--34, 2024.
+\bibitem{glisson} A. W. Glisson and D. R. Wilton, ``Simple and efficient numerical methods for problems of electromagnetic radiation and scattering from surfaces,'' \textit{IEEE Transactions on Antennas and Propagation}, vol.~28, no.~5, pp.~593--603, 1980.
+\bibitem{mosig1} J. R. Mosig, ``Roger F. Harrington and the method of moments: Part 1: Electrostatics,'' \textit{IEEE Antennas and Propagation Magazine}, vol.~66, no.~2, pp.~12--23, 2024, doi: 10.1109/MAP.2024.3362249.
+\bibitem{mosigsup} J. R. Mosig, ``Supplementary material for: Roger F. Harrington and the method of moments; Part 2: Electrodynamics,'' \textit{IEEE Antennas and Propagation Magazine}, 2024. [En línea]. Disponible: \url{https://doi.org/10.1109/MAP.2024.3362251}
+\bibitem{nec} G. J. Burke and A. J. Poggio, ``Numerical Electromagnetics Code (NEC)---Method of moments,'' Lawrence Livermore National Laboratory, Livermore, CA, USA, Tech. Rep. UCID-18834, 1981.
+\bibitem{pynec} T. Molteno, \textit{PyNEC: Python antenna simulation module (nec2++)}, versión 2.4.1. [En línea]. Disponible: \url{https://github.com/tmolteno/python-necpp}
+\bibitem{balanis} C. A. Balanis, \textit{Antenna Theory: Analysis and Design}, 4th ed. Hoboken, NJ, USA: Wiley, 2016.
+\bibitem{viezbicke} P. P. Viezbicke, ``Yagi antenna design,'' National Bureau of Standards, Gaithersburg, MD, USA, NBS Technical Note 688, 1976, doi: 10.6028/NBS.TN.688.
+\end{thebibliography}
+
+\end{document}
