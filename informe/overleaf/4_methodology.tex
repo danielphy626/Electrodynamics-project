@@ -1,0 +1,28 @@
+\section{Metodología}
+
+La simulación numérica se implementó en Python dentro de Google Colab (\texttt{NumPy} y \texttt{Matplotlib}), estructurando el flujo de trabajo en cuatro etapas: formulación del \textit{solver} MPIE-MoM, validación frente a resultados clásicos y a NEC-2, simulación y estudio paramétrico de una antena Yagi-Uda, y extensión con pérdidas superficiales.
+
+\subsection{Implementación del \textit{solver} MPIE-MoM}
+
+Se programó la evaluación analítica de la integral doble de $1/R$ sobre dominios rectangulares a partir de las primitivas de la Parte~1 del tutorial de Mosig (funciones \texttt{primitivas}, \texttt{discr\_gf} y \texttt{av\_discr\_gf}, así como las variantes \texttt{rect\_int\_inv\_r} y \texttt{psi\_stat} con cuadratura de Gauss-Legendre para Galerkin o evaluación puntual en PM). La función dinámica (\texttt{dyn\_mom} / \texttt{psi\_dyn}) implementa las ecuaciones~\eqref{eq:psi_cerca} y~\eqref{eq:psi_lejos} utilizando un umbral adimensional $\tau = 3.5$ (\texttt{tresh = 3.5}) respecto al tamaño máximo de celda.
+
+El ensamblaje matricial se encapsuló en las clases \texttt{MoM} y \texttt{StripArray} (trabajando en unidades físicas o normalizadas respecto a $\lambda = 1$, $k_0 = 2\pi$):
+\begin{itemize}
+    \item \textbf{Mallas y funciones base:} Se definieron constructores para tiras unidimensionales equivalentes (\texttt{tira} y \texttt{StripArray}) y placas bidimensionales (\texttt{placa}), generando funciones base \textit{rooftop} en $x$ y $y$ con desplazamientos $\pm d/2$ a lo largo del eje de corriente.
+    \item \textbf{Llenado del sistema y excitaciones:} La matriz $[c_{ij}]$ se construye evaluando los términos vectoriales y escalares de las ecuaciones~\eqref{eq:cij} y~\eqref{eq:ei} (incluyendo los cuatro bloques cartesianos $xx$, $yy$, $xy$ y $yx$ en el caso 2D), y se resuelve mediante \texttt{np.linalg.solve}. Se implementaron tanto la excitación por onda plana (\texttt{onda\_plana}, parametrizada por $\theta$, $\phi$, $\alpha$ y $E_0$) como la excitación por generador concentrado tipo \textit{delta-gap} en una celda activa (\texttt{generador} / \texttt{solve\_gap}).
+\end{itemize}
+
+\subsection{Verificación y validación numérica}
+
+Antes de abordar el diseño de antenas de arreglo, el \textit{solver} se verificó mediante pruebas de convergencia y comparaciones con el artículo de referencia y con NEC-2 (\texttt{PyNEC}):
+\begin{enumerate}
+    \item \textbf{Error de aproximación dinámica y convergencia:} Se cuantificó el error relativo complejo de las aproximaciones~\eqref{eq:psi_cerca} y~\eqref{eq:psi_lejos} frente a cuadratura numérica de alta resolución para celdas de tamaño $\lambda/10$ y $\lambda/20$, y se evaluó la convergencia de la corriente RMS al variar el número de celdas $N$ bajo excitación por onda plana y por generador concentrado.
+    \item \textbf{Casos canónicos de Mosig y Harrington:} Se reprodujeron la admitancia de entrada $Y_{\text{in}}$ en función de $l/\lambda$ ($l/w = 74.2/2$, $N=40$) para un dipolo de tira alimentado al centro, la sección recta de retrodispersión normalizada $\sigma/\lambda^2$ bajo incidencia normal, las distribuciones de corriente según el ángulo de incidencia ($\theta = 0^\circ, 30^\circ, 60^\circ$) y las corrientes superficiales ($J_x$, $J_y$) en placas cuadradas de $\lambda/2 \times \lambda/2$ y $\lambda \times \lambda$.
+    \item \textbf{Comparación independiente con NEC-2:} Se contrastaron los resultados del modelo de tiras en MoM frente a simulaciones de hilos en NEC-2 (\texttt{PyNEC}) para verificar la impedancia de entrada y los diagramas de radiación.
+\end{enumerate}
+
+\subsection{Simulación de la antena Yagi-Uda, estudios paramétricos y pérdidas}
+
+Para el análisis de antenas directivas se modeló un arreglo Yagi-Uda de tres elementos en el plano $z=0$ (reflector de longitud $0.50\lambda$ en $y = -0.25\lambda$, elemento activo alimentado de $0.47\lambda$ en $y = 0$ y director de $0.43\lambda$ en $y = +0.20\lambda$, con ancho de tira $w = 0.01\lambda$ y discretización fina del orden de $\lambda/80$). A partir de la solución de corrientes se extrajeron $Z_{\text{in}}$, la distribución de amplitud y fase en cada elemento, los diagramas de directividad en los planos $E$ ($xy$) y $H$ ($yz$), y la relación frente/espalda ($\text{F/B}$).
+
+Finalmente, el flujo metodológico contempla estudios paramétricos sobre la geometría del arreglo (longitud y posición del reflector, frecuencia de operación y número de elementos) y la incorporación de pérdidas resistivas mediante la condición de frontera de Leontovich ($Z_s \neq 0$) sumando el término resistivo correspondiente en la diagonal de la matriz del sistema.

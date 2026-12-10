@@ -1,0 +1,47 @@
+% =====================================================================
+% DO NOT CHANGE/packages.tex: preámbulo del informe, cargado por 0_main.tex.
+% Compila con pdfLaTeX (opción por defecto de Overleaf) o con XeLaTeX.
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+
+% Idioma. babel en español imprime "3.5" como "3,5" en modo matemático.
+% es-noquoting: '<' y '>' no se vuelven activos; es-tabla: "Tabla" en vez de "Cuadro";
+% es-noitemize: viñetas redondas.
+\usepackage[spanish,es-noquoting,es-tabla,es-noitemize]{babel}
+
+% Fuentes: XCharter para el texto y las matemáticas (newtxmath ya trae los símbolos de
+% amssymb, como \square y \lesssim; no cargar amssymb además).
+\usepackage{XCharter}
+\usepackage[xcharter]{newtxmath}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,bm}
+\usepackage{icomma}                  % coma decimal en modo matemático si se escribe "3,5"
+\usepackage{graphicx,booktabs,array}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{subcaption}              % subfiguras; NO cargar también subfigure (incompatibles)
+\usepackage[section,above]{placeins} % las figuras no pasan a la sección siguiente
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.12}
+
+% Páginas con solo figuras o tablas: apiladas arriba en lugar de repartidas.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt plus 2pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}

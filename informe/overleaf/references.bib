@@ -1,9 +1,36 @@
-% Referencias nuevas que citan las Secciones 3 y 4.
-% Agregar a references.bib solo las que no estén ya (una clave repetida da error en BibTeX).
-% Harrington y Mosig (Parte 2) ya están en references.bib: si sus claves no son
-% "harrington" y "mosig2", cambie esas dos claves en 5_data_analysis_discussion.tex.
+% references.bib: bibliografía del informe (estilo ieeetr).
+% Las llaves internas, como {H}arrington, evitan que ieeetr pase los títulos a minúsculas.
 
-@article{mosig1,
+@book{Harrington1968,
+  author    = {R. F. Harrington},
+  title     = {Field Computation by Moment Methods},
+  publisher = {IEEE Press},
+  address   = {Piscataway, NJ, USA},
+  year      = {1993},
+  note      = {Reprint from 1968}
+}
+
+@article{Mosig2024,
+  author  = {J. R. Mosig},
+  title   = {Roger {F}. {H}arrington and the method of moments: {P}art 2: {E}lectrodynamics},
+  journal = {IEEE Antennas and Propagation Magazine},
+  volume  = {66},
+  number  = {2},
+  pages   = {24--34},
+  year    = {2024}
+}
+
+@article{Glisson1980,
+  author  = {A. W. Glisson and D. R. Wilton},
+  title   = {Simple and efficient numerical methods for problems of electromagnetic radiation and scattering from surfaces},
+  journal = {IEEE Transactions on Antennas and Propagation},
+  volume  = {28},
+  number  = {5},
+  pages   = {593--603},
+  year    = {1980}
+}
+
+@article{Mosig2024Parte1,
   author  = {J. R. Mosig},
   title   = {Roger {F}. {H}arrington and the method of moments: {P}art 1: {E}lectrostatics},
   journal = {IEEE Antennas and Propagation Magazine},
@@ -14,7 +41,7 @@
   note    = {doi: 10.1109/MAP.2024.3362249}
 }
 
-@misc{mosigsup,
+@misc{Mosig2024Suplemento,
   author       = {J. R. Mosig},
   title        = {Supplementary material for: {R}oger {F}. {H}arrington and the method of moments; {P}art 2: {E}lectrodynamics},
   howpublished = {IEEE Antennas and Propagation Magazine},
@@ -22,7 +49,7 @@
   note         = {doi: 10.1109/MAP.2024.3362251}
 }
 
-@techreport{nec,
+@techreport{Burke1981,
   author      = {G. J. Burke and A. J. Poggio},
   title       = {Numerical {E}lectromagnetics {C}ode ({NEC}) -- {M}ethod of moments},
   institution = {Lawrence Livermore National Laboratory},
@@ -31,13 +58,13 @@
   year        = {1981}
 }
 
-@misc{pynec,
+@misc{PyNEC,
   author       = {T. Molteno},
   title        = {{PyNEC}: {P}ython antenna simulation module (nec2++), versión 2.4.1},
   howpublished = {https://github.com/tmolteno/python-necpp}
 }
 
-@book{balanis,
+@book{Balanis2016,
   author    = {C. A. Balanis},
   title     = {Antenna Theory: Analysis and Design},
   edition   = {4th},
@@ -46,7 +73,7 @@
   year      = {2016}
 }
 
-@techreport{viezbicke,
+@techreport{Viezbicke1976,
   author      = {P. P. Viezbicke},
   title       = {Yagi antenna design},
   institution = {National Bureau of Standards},
