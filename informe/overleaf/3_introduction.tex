@@ -1,0 +1,93 @@
+\section{Marco teórico}
+
+El análisis electromagnético de estructuras radiantes y dispersoras en régimen armónico (\textit{full-wave}) requiere resolver las ecuaciones de Maxwell sujetas a condiciones de frontera sobre superficies conductoras. El Método de los Momentos (MoM), formalizado por Roger F.     Harrington~\cite{Harrington1968, Mosig2024}, transforma ecuaciones integrales (IE) continuas en sistemas algebraicos matriciales resolubles numéricamente. En este proyecto se adopta la formulación de \textbf{Ecuación Integral de Potenciales Mixtos (MPIE)} aplicada a conductores planos bidimensionales inmersos en el espacio libre, extendida al análisis de arreglos de tiras metálicas, métricas de radiación y pérdidas resistivas.
+
+\subsection{Condición de frontera de impedancia y formulación MPIE}
+
+Considérese un cuerpo metálico iluminado por un campo eléctrico armónico de excitación $\mathbf{E}_{\text{exc}}$ con dependencia temporal $e^{j\omega t}$. Este campo induce una densidad superficial de corriente $\mathbf{J}_s$ sobre el conductor, la cual radia un campo dispersado $\mathbf{E}_{\text{scatt}}$. Cuando la profundidad de penetración (\textit{skin depth}) es despreciable frente a las dimensiones del objeto ---o cuando se modelan láminas conductoras de espesor nulo---, el problema exterior se formula mediante la condición de frontera de impedancia de Leontovich (IBC) para las componentes tangenciales de los campos:
+\begin{equation}
+\left(\mathbf{E}_{\text{exc}} + \mathbf{E}_{\text{scatt}}\right)_{\text{tan}} = Z_s \mathbf{J}_s
+\label{eq:ibc}
+\end{equation}
+donde $Z_s$ es la impedancia superficial compleja que modela las pérdidas óhmicas del conductor, reduciéndose a $Z_s = 0$ en el caso límite de un conductor eléctrico perfecto (PEC).
+
+Expresando el campo dispersado en términos del potencial vector magnético $\mathbf{A}$ y el potencial escalar eléctrico $V$, y relacionando la densidad superficial de carga $\rho_s$ con la corriente mediante la ecuación de continuidad $\rho_s = -\nabla \cdot \mathbf{J}_s / (j\omega)$, se obtiene la MPIE para la densidad de corriente desconocida:
+\begin{equation}
+\mathbf{E}_{\text{exc}} = Z_s \mathbf{J}_s + j\omega \overline{\mathbf{G}}_A \otimes \mathbf{J}_s + \nabla \left(G_V \otimes \rho_s\right)
+\label{eq:mpie}
+\end{equation}
+donde el operador $\otimes$ denota la convolución superficial sobre el dominio conductor $S$. En el espacio libre, las funciones de Green diádica ($\overline{\mathbf{G}}_A$) y escalar ($G_V$) están dadas por:
+\begin{equation}
+\overline{\mathbf{G}}_A = \frac{\mu_0}{4\pi} G\,\overline{\mathbf{U}}, \qquad G_V = \frac{1}{4\pi\varepsilon_0} G, \qquad G(\mathbf{r}|\mathbf{r}') = \frac{e^{-jk_0|\mathbf{r}-\mathbf{r}'|}}{|\mathbf{r}-\mathbf{r}'|}
+\label{eq:green_freespace}
+\end{equation}
+siendo $\overline{\mathbf{U}}$ la diada unitaria y $k_0 = \omega\sqrt{\mu_0\varepsilon_0} = 2\pi/\lambda$ el número de onda en el vacío. En la MPIE los operadores diferenciales no actúan directamente sobre las funciones de Green, lo que reduce el orden de las singularidades en los integrandos.
+
+\subsection{Discretización por MoM, funciones \textit{rooftop} y esquema de Galerkin}
+
+Para resolver numéricamente la ecuación~\eqref{eq:mpie}, la superficie conductora se discretiza mediante celdas rectangulares de dimensiones $d \times t$ y la corriente superficial se expande en una base de $N$ funciones vectoriales $\mathbf{f}_j$:
+\begin{equation}
+\mathbf{J}_s(\mathbf{r}) = \sum_{j=1}^{N} \alpha_j \mathbf{f}_j(\mathbf{r})
+\label{eq:expansion_J}
+\end{equation}
+
+Siguiendo el formalismo de Glisson y Wilton~\cite{Glisson1980}, se emplean funciones base tipo \textit{rooftop} definidas sobre pares de celdas adyacentes ($S_-$ y $S_+$) a lo largo de la dirección de flujo $\hat{\mathbf{u}} \in \{\hat{\mathbf{x}}, \hat{\mathbf{y}}\}$:
+\begin{equation}
+\mathbf{f}(\mathbf{r}) = \frac{1}{t}\left(1 - \frac{|u|}{d}\right)\hat{\mathbf{u}} \simeq \frac{1}{t}\Pi(S_{1/2})\hat{\mathbf{u}}
+\label{eq:rooftop}
+\end{equation}
+donde $\Pi(S_{1/2})$ es un pulso unitario sobre las mitades internas adyacentes ($-d/2 < u < +d/2$) y el factor $1/t$ asocia una corriente unitaria total a cada función base. Su divergencia corresponde a un doblete de densidades de carga opuestas sobre $S_-$ y $S_+$:
+\begin{equation}
+\nabla \cdot \mathbf{f}(\mathbf{r}) = \frac{1}{td}\left[\Pi(S_-) - \Pi(S_+)\right]
+\label{eq:div_rooftop}
+\end{equation}
+
+Proyectando la MPIE sobre funciones de prueba $\mathbf{w}_i$ mediante el producto interno $\langle \mathbf{w}_i, \cdot \rangle = \int_{S_{w_i}} \mathbf{w}_i \cdot (\cdot)\,ds$ y empleando funciones de Green normalizadas adimensionales $g = e^{-jk_0 R}/(k_0 R)$ con $R = \vert{}\mathbf{r}-\mathbf{r}'\vert{}$, se llega al sistema lineal matricial:
+\begin{equation}
+\left[c_{ij}\right]\left[\alpha_j\right] = \left[e_i\right]
+\label{eq:sistema_mom}
+\end{equation}
+con elementos de matriz y excitación dados por:
+\begin{align}
+c_{ij} &= 4\pi j \frac{Z_s}{\eta_0}\langle \mathbf{w}_i, \mathbf{f}_j \rangle - k_0^2 \langle \mathbf{w}_i, \overline{\mathbf{g}}_A \otimes \mathbf{f}_j \rangle + \langle \nabla \cdot \mathbf{w}_i, g_V \otimes \nabla \cdot \mathbf{f}_j \rangle \label{eq:cij} \\
+e_i &= \frac{4\pi j}{\eta_0}\langle \mathbf{w}_i, \mathbf{E}_{\text{exc}} \rangle \label{eq:ei}
+\end{align}
+donde $\eta_0 = \sqrt{\mu_0/\varepsilon_0} \approx 120\pi\;\Omega$. En el esquema de \textbf{Galerkin} ($\mathbf{w}_i = \mathbf{f}_i$), las interacciones se expresan mediante funciones de Green discretas promediadas $\Psi(S_i, S_j) = \frac{1}{S_i S_j}\int_{S_i} ds \int_{S_j} ds'\, g(\mathbf{r}\vert{}\mathbf{r}')$, mientras que en el \textbf{ajuste puntual} (\textit{Point-Matching}, PM) se utilizan promedios discretos $\Gamma(\mathbf{r}_i, S_j)$ en los centros de celda.
+
+\subsection{Evaluación híbrida de integrales dinámicas y extracción de singularidades}
+
+Para evitar cuadraturas numéricas multidimensionales costosas, la función de Green dinámica se descompone en su parte estática ($\omega = 0$) y una corrección dinámica:
+\begin{equation}
+\Psi_{\text{dyn}}(S_i, S_j) = \Psi_{\text{stat}}(S_i, S_j) + \Delta\Psi(S_i, S_j)
+\label{eq:descomposicion_psi}
+\end{equation}
+La contribución estática $\Psi_{\text{stat}}$ (o $\Gamma_{\text{stat}}$ en PM) contiene la singularidad de $1/R$ y se evalúa analíticamente mediante las primitivas dobles sobre rectángulos. Para celdas cercanas ($R_{ij} \le \tau\,\Delta_{\text{celda}}$, con umbral $\tau = 3.5$), la corrección dinámica se aproxima como:
+\begin{equation}
+\Psi_{\text{dyn}}(S_i, S_j) \simeq \Psi_{\text{stat}}(S_i, S_j) + \frac{e^{-jk_0 R_{ij}} - 1}{k_0 R_{ij}} \quad (i \neq j), \qquad \Psi_{\text{dyn}}(S_i, S_i) \simeq \Psi_{\text{stat}}(S_i, S_i) - j
+\label{eq:psi_cerca}
+\end{equation}
+mientras que para celdas lejanas ($R_{ij} > \tau\,\Delta_{\text{celda}}$) se adopta la aproximación de campo lejano:
+\begin{equation}
+\Psi_{\text{dyn}}(S_i, S_j) \simeq \frac{e^{-jk_0 R_{ij}}}{k_0 R_{ij}}
+\label{eq:psi_lejos}
+\end{equation}
+
+\subsection{Arreglos de tiras, campo lejano, directividad y relación frente/espalda}
+
+Las antenas de hilo delgado de radio $a$ y longitud $l$ se modelan como tiras metálicas estrechas en el plano $z=0$ de ancho equivalente $w = 4a$ (o $l/w = 74.2/2$ en el caso canónico de Harrington). Un arreglo tipo \textbf{Yagi-Uda} se construye como un conjunto de tiras paralelas orientadas a lo largo de $\hat{\mathbf{x}}$ y desplazadas en $\hat{\mathbf{y}}$: un elemento \textbf{reflector} (ligeramente más largo que $\lambda/2$, situado detrás del alimentado), un \textbf{elemento activo} excitado por un generador concentrado de voltaje $V$ en su celda central $i = I$ ($e_I = \frac{4\pi j}{\eta_0}V$), y uno o más \textbf{directores} (más cortos que $\lambda/2$, situados hacia $+\hat{\mathbf{y}}$ para enfocar la radiación en esa dirección). Las corrientes en reflector y directores surgen por acoplamiento electromagnético mutuo.
+
+La impedancia de entrada en el punto de alimentación se obtiene como:
+\begin{equation}
+Z_{\text{in}} = \frac{V}{\alpha_I}, \qquad Y_{\text{in}} = \frac{1}{Z_{\text{in}}}
+\label{eq:zin_yagi}
+\end{equation}
+Modelando cada \textit{rooftop} $i$ (centrado en $\mathbf{r}_i$ y con paso longitudinal $d_i$) como un dipolo elemental de momento $d_i \alpha_i$, el factor escalado de campo lejano $\vert{}r\mathbf{E}\vert{}$ en la dirección unitaria $\hat{\mathbf{r}} = (\sin\theta\cos\phi\,\hat{\mathbf{x}} + \sin\theta\sin\phi\,\hat{\mathbf{y}} + \cos\theta\,\hat{\mathbf{z}})$ viene dado por:
+\begin{equation}
+|r\mathbf{E}(\theta,\phi)| = \frac{\eta_0 k_0}{4\pi} \left| \sum_{i=1}^{N} \alpha_i d_i\, e^{jk_0 (\hat{\mathbf{r}}\cdot\mathbf{r}_i)} \right| \sqrt{1 - (\hat{\mathbf{r}}\cdot\hat{\mathbf{x}})^2}
+\label{eq:campo_lejano}
+\end{equation}
+A partir de la intensidad de radiación $U(\theta,\phi) = \vert{}r\mathbf{E}(\theta,\phi)\vert{}^2 / (2\eta_0)$ y la potencia radiada total $P_{\text{rad}} = \int_0^{2\pi}\int_0^{\pi} U(\theta,\phi)\sin\theta\,d\theta\,d\phi$, la directividad en decibeles isótropos ($\text{dBi}$) y la relación frente/espalda ($F/B$) en el plano $xy$ ($\theta = \pi/2$) se definen como:
+\begin{equation}
+D(\theta,\phi)_{\text{dBi}} = 10\log_{10}\left(\frac{4\pi\,U(\theta,\phi)}{P_{\text{rad}}}\right), \qquad \text{F/B}_{\text{dB}} = D(\pi/2, \phi_{\text{frente}})_{\text{dBi}} - D(\pi/2, \phi_{\text{espalda}})_{\text{dBi}}
+\label{eq:directividad_fb}
+\end{equation}

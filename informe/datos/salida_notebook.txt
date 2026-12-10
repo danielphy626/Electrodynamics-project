@@ -1,0 +1,69 @@
+Galerkin, celda unitaria consigo misma: 2.9732   (Parte 1, ec. 16: 2.9732)
+Point matching, celda unitaria        : 3.5255   (Parte 1, ec. 18b: 3.5255)
+re: error RMS frente a la curva Galerkin del artículo = 0.0024 mS
+im: error RMS frente a la curva Galerkin del artículo = 0.0025 mS
+RMS Jx = 2.513 (artículo ≈ 2.5)    RMS Jy = 0.144 (artículo ≈ 0.15)
+máx Jx = 7.75 (Fig. 7a: 7–8)    máx Jy = 0.53 (Fig. 7b: 0.5–0.6)
+
+Celdas λ/10:  (i,j)    cerca: aquí / artículo     lejos: aquí / artículo
+            (0, 0)     3.48 /  3.47                   --
+            (1, 0)     1.65 /  1.65              9.33 /  9.34
+            (1, 1)     1.76 /  1.75              5.31 /  5.31
+            (5, 0)     2.87 /  2.86              3.19 /  3.18
+            (5, 5)     3.27 /  3.26              3.28 /  3.26
+            (10, 0)    3.40 /  3.38              3.31 /  3.29
+            (10, 10)   3.29 /  3.27              3.33 /  3.31
+            (20, 0)    3.37 /  3.35              3.34 /  3.33
+            (20, 20)   3.35 /  3.33              3.35 /  3.33
+
+Celdas λ/20:  (i,j)    cerca: aquí / artículo     lejos: aquí / artículo
+            (0, 0)     0.87 /  0.86                   --
+            (1, 0)     0.40 /  0.39              9.80 /  9.81
+            (1, 1)     0.40 /  0.40              5.31 /  5.31
+            (5, 0)     0.53 /  0.52              0.72 /  0.71
+            (5, 5)     0.61 /  0.60              0.76 /  0.75
+            (10, 0)    0.71 /  0.70              0.79 /  0.78
+            (10, 10)   0.81 /  0.80              0.81 /  0.80
+            (20, 0)    0.84 /  0.83              0.82 /  0.81
+            (20, 20)   0.81 /  0.80              0.82 /  0.81
+ L/λ   máx (λ=1 m)   máx (30 cm, como dice el texto)   figura
+ 0.25      0.311             0.374                     0.31
+ 0.50      3.525             2.115                     3.50
+ 1.00      1.334             0.400                     1.33
+ 1.50      2.942             0.588                     2.94
+ 2.00      1.559             0.234                     1.55
+Resonancias: 0.465 λ (3.27) y 1.445 λ (2.36);  artículo ≈ 0.47 (3.3) y 1.45 (2.4)
+λ/2 × λ/2: máx Re 12.33 (pub. 12.43) | máx Im 1.98 (pub. 1.46) | RMS x/y 8.8, solo Im 1.7 (pub. ≈10)
+λ × λ: máx Re 5.03 (pub. 5.07) | máx Im 5.78 (pub. 1.17) | RMS x/y 17.4, solo Im 8.9 (pub. ≈9)
+Zin nuevo = 38.76 +13.45j Ω   (notebook original: 38.77 +13.39j)
+NEC-2 disponible: True
+ l/λ     MoM tiras (Ω)       NEC-2 hilos (Ω)
+0.44     56.9  -47.2j       59.7  -40.0j
+0.46     66.2  -17.5j       68.5  -10.5j
+0.48     77.1  +13.0j       78.8  +19.6j
+0.50     89.8  +44.4j       90.7  +50.3j
+0.52    104.7  +76.9j      104.2  +81.8j
+
+Resonancia: MoM 0.471 λ,  NEC-2 0.467 λ
+
+Convergencia de NEC-2 con la segmentación (Yagi de 3 elementos):
+  31 segmentos/λ   Δ/a = 12.9   Zin =  36.6 +20.7j Ω
+  51 segmentos/λ   Δ/a =  7.8   Zin =  36.3 +22.3j Ω
+  81 segmentos/λ   Δ/a =  4.9   Zin =  36.3 +23.1j Ω
+MoM : Zin = 38.8 +13.4j Ω   ganancia = 8.38 dBi   F/B = 14.7 dB   Prad/Pin = 0.99994
+NEC : Zin = 36.3 +22.3j Ω   ganancia = 8.58 dBi   F/B = 13.3 dB
+Reflector: I centro =   8.8 mA, fase =   108.7°
+Activo   : I centro =  24.4 mA, fase =   -19.0°
+Director : I centro =  16.3 mA, fase =  -168.1°
+7.1  Ganancia máx. 8.43 dBi con s_r = 0.200λ;  F/B máx. 23.2 dB con s_r = 0.100λ
+7.2  F/B máx. 16.9 dB en f/f0 = 0.98;  F/B ≥ 10 dB entre f/f0 = 0.94 y 1.02
+7.3  Elementos: 2: 5.57 dBi  3: 8.60 dBi  4: 9.23 dBi  5: 10.48 dBi  6: 11.46 dBi  7: 11.58 dBi  8: 12.77 dBi
+Rs del cobre: 4.52 mΩ a 300 MHz,  8.25 mΩ a 1 GHz,  26.1 mΩ a 10 GHz
+  Rs (Ω)    η Yagi MoM   η dipolo MoM   η Yagi NEC
+   0.003      99.69 %     99.88 %       99.79 %
+   0.010      98.99 %     99.64 %       99.30 %
+   0.030      97.01 %     98.95 %       97.92 %
+   0.100      90.47 %     96.61 %       93.15 %
+   0.300      74.80 %     90.50 %       80.40 %
+   1.000      44.43 %     74.13 %       46.94 %
+   3.000      29.22 %     48.96 %
