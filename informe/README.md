@@ -3,6 +3,7 @@
 - `EDII_Project_Report.pdf` y `.tex`: informe completo. Las Secciones 1 y 2 están transcritas del PDF del equipo; las Secciones 3 (Resultados) y 4 (Análisis y discusión) son nuevas.
 - `datos/`: salida del notebook sin cambios (`salida_notebook.txt`), valores citados en el texto (`resultados.json`) y curvas de las figuras (`curvas.npz`).
 - `figuras/` y `tablas/`: generadas por los scripts a partir de `datos/`.
+- `overleaf/`: Secciones 3 y 4 listas para la plantilla multiarchivo del grupo (`5_data_analysis_discussion.tex`, sin macros propias ni archivos de tablas) y las referencias nuevas (`referencias_nuevas.bib`). Se regenera con `python informe/scripts/exportar_overleaf.py`; los requisitos están en la cabecera del `.tex`.
 
 ## Regenerar
 
