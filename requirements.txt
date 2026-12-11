@@ -1,0 +1,4 @@
+numpy>=1.24
+matplotlib>=3.7
+# Opcional: para validación cruzada con NEC-2
+# PyNEC

@@ -1,0 +1,13 @@
+[project]
+name = "electrodynamics-mom-yagi"
+version = "0.1.0"
+description = "Simulación por el Método de los Momentos (MPIE): réplica de Mosig (2024) y diseño de antena Yagi-Uda con tiras metálicas."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+nec = ["PyNEC"]
